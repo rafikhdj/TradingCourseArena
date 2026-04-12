@@ -46,6 +46,10 @@ export const QuizScreen = () => {
   );
   const [gameEnded, setGameEnded] = useState(false);
 
+  // Daily training elapsed timer
+  const isDailyTimed = !isMentalMath && (config as any)?.timed === true;
+  const [elapsed, setElapsed] = useState(0);
+
   // Initialize first question
   useEffect(() => {
     if (isMentalMath && mentalMathConfig) {
@@ -78,6 +82,15 @@ export const QuizScreen = () => {
       }
     }
   }, []);
+
+  // Elapsed timer for daily timed mode
+  useEffect(() => {
+    if (!isDailyTimed) return;
+    const id = setInterval(() => {
+      setElapsed(Math.floor((Date.now() - startTime) / 1000));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [isDailyTimed, startTime]);
 
   // Cleanup on unmount
   useEffect(() => {
@@ -184,7 +197,24 @@ export const QuizScreen = () => {
   };
 
   const normalizeNumericInput = (input: string): string => {
-    return input.trim().replace(',', '.');
+    return input
+      .trim()
+      .replace(',', '.')      // French locale comma → period
+      .replace('−', '-')      // Unicode minus → ASCII minus
+      .replace('\u2212', '-'); // Unicode minus sign (just in case)
+  };
+
+  // Parse fraction strings like "7/2" or "-3/4"
+  const parseFraction = (input: string): number | null => {
+    const trimmed = input.trim().replace(/\s+/g, '');
+    const match = trimmed.match(/^(-?\d+)\/(-?\d+)$/);
+    if (match) {
+      const num = parseFloat(match[1]);
+      const den = parseFloat(match[2]);
+      if (den === 0 || isNaN(num) || isNaN(den)) return null;
+      return num / den;
+    }
+    return null;
   };
 
   const parseNumericAnswer = (input: string | number): number | null => {
@@ -194,6 +224,10 @@ export const QuizScreen = () => {
     if (!input || input.trim() === '') {
       return null;
     }
+    // Try fraction first
+    const fractionValue = parseFraction(input);
+    if (fractionValue !== null) return fractionValue;
+    // Then decimal
     const normalized = normalizeNumericInput(input);
     const parsed = parseFloat(normalized);
     return isNaN(parsed) ? null : parsed;
@@ -440,7 +474,11 @@ export const QuizScreen = () => {
               setSelectedAnswer(text);
             }
           }}
-          keyboardType={currentQuestion.type === 'numeric' ? 'decimal-pad' : 'default'}
+          keyboardType={
+            currentQuestion.type === 'numeric'
+              ? (Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'default')
+              : 'default'
+          }
           autoFocus
           returnKeyType="next"
           editable={!gameEnded}
@@ -487,9 +525,16 @@ export const QuizScreen = () => {
               </Typography>
             </>
           ) : (
-            <Typography variant="caption" color={colors.textSecondary}>
-              Question {currentIndex + 1} of {initialQuestions.length}
-            </Typography>
+            <View style={{ alignItems: 'center', gap: 4 }}>
+              <Typography variant="caption" color={colors.textSecondary}>
+                Question {currentIndex + 1} of {initialQuestions.length}
+              </Typography>
+              {isDailyTimed && (
+                <Typography variant="bodyBold" color={colors.primary}>
+                  {Math.floor(elapsed / 60)}:{(elapsed % 60).toString().padStart(2, '0')}
+                </Typography>
+              )}
+            </View>
           )}
         </View>
         

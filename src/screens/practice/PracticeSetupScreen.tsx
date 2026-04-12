@@ -29,7 +29,22 @@ export const PracticeSetupScreen = () => {
   const [operations, setOperations] = useState<MentalMathOperation[]>(['addition', 'subtraction', 'multiplication', 'division']);
   const [durationSeconds, setDurationSeconds] = useState(120);
   const [addSubRange, setAddSubRange] = useState({ minA: 2, maxA: 100, minB: 2, maxB: 100 });
-  const [multDivRange, setMultDivRange] = useState({ minA: 2, maxA: 12, minB: 2, maxB: 100 });
+  const [multDivMode, setMultDivMode] = useState<'1x1' | '1x2' | '2x2'>('1x1');
+  const [multDivRange, setMultDivRange] = useState({ minA: 2, maxA: 12, minB: 2, maxB: 12 });
+
+  const multDivModes: { key: '1x1' | '1x2' | '2x2'; label: string; range: typeof multDivRange }[] = [
+    { key: '1x1', label: '1×1', range: { minA: 2, maxA: 12, minB: 2, maxB: 12 } },
+    { key: '1x2', label: '1×2', range: { minA: 2, maxA: 12, minB: 10, maxB: 99 } },
+    { key: '2x2', label: '2×2', range: { minA: 10, maxA: 99, minB: 10, maxB: 99 } },
+  ];
+
+  const handleMultDivMode = (mode: '1x1' | '1x2' | '2x2') => {
+    const found = multDivModes.find((m) => m.key === mode);
+    if (found) {
+      setMultDivMode(mode);
+      setMultDivRange(found.range);
+    }
+  };
 
   const { refetch, isFetching } = useQuestions({
     topic,
@@ -208,19 +223,37 @@ export const PracticeSetupScreen = () => {
                 </View>
               </View>
 
-              {/* Ranges - simplified shared display */}
+              {/* Multiplication/Division mode */}
               <View style={styles.section}>
                 <Typography variant="h3" style={styles.sectionTitle}>
-                  Ranges
+                  Multiplication/Division
                 </Typography>
-                <View style={styles.rangeInfo}>
-                  <Typography variant="body" color={colors.textSecondary}>
-                    Addition/Subtraction: {addSubRange.minA}-{addSubRange.maxA} × {addSubRange.minB}-{addSubRange.maxB}
-                  </Typography>
-                  <Typography variant="body" color={colors.textSecondary}>
-                    Multiplication/Division: {multDivRange.minA}-{multDivRange.maxA} × {multDivRange.minB}-{multDivRange.maxB}
-                  </Typography>
+                <View style={styles.optionsRow}>
+                  {multDivModes.map((m) => (
+                    <TouchableOpacity
+                      key={m.key}
+                      style={[
+                        styles.option,
+                        styles.optionSmall,
+                        multDivMode === m.key && styles.optionSelected,
+                        { borderColor: multDivMode === m.key ? colors.primary : colors.border },
+                      ]}
+                      onPress={() => handleMultDivMode(m.key)}
+                    >
+                      <Typography
+                        variant="bodyBold"
+                        color={multDivMode === m.key ? colors.primary : colors.text}
+                      >
+                        {m.label}
+                      </Typography>
+                    </TouchableOpacity>
+                  ))}
                 </View>
+                <Typography variant="caption" color={colors.textSecondary} style={{ marginTop: 8 }}>
+                  {multDivMode === '1x1' && '2–12 × 2–12'}
+                  {multDivMode === '1x2' && '2–12 × 10–99'}
+                  {multDivMode === '2x2' && '10–99 × 10–99'}
+                </Typography>
               </View>
 
               {/* Duration */}
@@ -389,12 +422,6 @@ const styles = StyleSheet.create({
   },
   optionSelected: {
     backgroundColor: colors.surface,
-  },
-  rangeInfo: {
-    gap: 8,
-    backgroundColor: colors.surfaceLight,
-    borderRadius: 12,
-    padding: 16,
   },
   startButton: {
     marginTop: 8,

@@ -16,13 +16,25 @@ const randomDecimal = (min: number, max: number, decimals: number = 1): number =
   return parseFloat(value.toFixed(decimals));
 };
 
-const createQuestion = (statement: string, answer: number | string): Question => ({
+import { MentalMathType, MentalMathOperation } from '../types';
+
+interface QuestionMeta {
+  type: MentalMathType;
+  operator: MentalMathOperation;
+  has_gap: boolean;
+  mult_size?: '1x1' | '1x2' | '2x2' | null;
+}
+
+const createQuestion = (statement: string, answer: number | string, meta?: QuestionMeta): Question => ({
   id: `mental_math_${Date.now()}_${Math.random()}`,
   statement,
   answer: typeof answer === 'number' ? answer : answer,
   type: 'numeric',
   topic: 'mental_math',
   difficulty: 3,
+  explanation: '',
+  created_at: new Date().toISOString(),
+  metadata: meta ?? { type: 'integer', operator: 'multiplication', has_gap: false },
 });
 
 // ===========================================
@@ -30,13 +42,28 @@ const createQuestion = (statement: string, answer: number | string): Question =>
 // ===========================================
 
 /**
- * Easy Multiplication: 2-digit × 2-digit (10..99)
+ * Easy Multiplication: size depends on multSize param
  */
-export const generateEasyMultiplication = (): Question => {
-  const a = randomInt(10, 99);
-  const b = randomInt(10, 99);
+export const generateEasyMultiplication = (multSize?: '1x1' | '1x2' | '2x2'): Question => {
+  let a: number, b: number;
+  const resolvedSize = multSize ?? '2x2';
+  if (resolvedSize === '1x1') {
+    a = randomInt(2, 12);
+    b = randomInt(2, 12);
+  } else if (resolvedSize === '1x2') {
+    a = randomInt(2, 12);
+    b = randomInt(10, 99);
+  } else {
+    a = randomInt(10, 99);
+    b = randomInt(10, 99);
+  }
   const answer = a * b;
-  return createQuestion(`${a} × ${b} = ?`, answer);
+  return createQuestion(`${a} × ${b} = ?`, answer, {
+    type: 'integer',
+    operator: 'multiplication',
+    has_gap: false,
+    mult_size: resolvedSize,
+  });
 };
 
 /**
@@ -46,7 +73,7 @@ export const generateEasyAddition = (): Question => {
   const a = randomInt(100, 999);
   const b = randomInt(100, 999);
   const answer = a + b;
-  return createQuestion(`${a} + ${b} = ?`, answer);
+  return createQuestion(`${a} + ${b} = ?`, answer, { type: 'integer', operator: 'addition', has_gap: false });
 };
 
 /**
@@ -55,10 +82,9 @@ export const generateEasyAddition = (): Question => {
 export const generateEasySubtraction = (): Question => {
   let a = randomInt(100, 999);
   let b = randomInt(100, 999);
-  // Ensure a >= b for positive result
   if (a < b) [a, b] = [b, a];
   const answer = a - b;
-  return createQuestion(`${a} - ${b} = ?`, answer);
+  return createQuestion(`${a} - ${b} = ?`, answer, { type: 'integer', operator: 'subtraction', has_gap: false });
 };
 
 /**
@@ -83,15 +109,15 @@ export const generateEasyDivision = (): Question => {
     dividend = divisor * quotient;
   }
   
-  return createQuestion(`${dividend} ÷ ${divisor} = ?`, quotient);
+  return createQuestion(`${dividend} ÷ ${divisor} = ?`, quotient, { type: 'integer', operator: 'division', has_gap: false });
 };
 
 /**
  * Generate Easy mode question based on selected operations
  */
-export const generateEasyQuestion = (operations: string[]): Question => {
+export const generateEasyQuestion = (operations: string[], multSize?: '1x1' | '1x2' | '2x2'): Question => {
   const availableGenerators: { [key: string]: () => Question } = {
-    'multiplication': generateEasyMultiplication,
+    'multiplication': () => generateEasyMultiplication(multSize),
     'addition': generateEasyAddition,
     'subtraction': generateEasySubtraction,
     'division': generateEasyDivision,
@@ -99,7 +125,7 @@ export const generateEasyQuestion = (operations: string[]): Question => {
   
   const selectedOps = operations.filter(op => availableGenerators[op]);
   if (selectedOps.length === 0) {
-    return generateEasyMultiplication(); // Default
+    return generateEasyMultiplication(multSize);
   }
   
   const randomOp = selectedOps[Math.floor(Math.random() * selectedOps.length)];
@@ -117,7 +143,7 @@ export const generateHardDecimalMultiplication = (): Question => {
   const a = randomDecimal(10, 50, 1);
   const b = randomDecimal(5, 15, 1);
   const answer = parseFloat((a * b).toFixed(2));
-  return createQuestion(`${a} × ${b} = ?`, answer);
+  return createQuestion(`${a} × ${b} = ?`, answer, { type: 'decimal', operator: 'multiplication', has_gap: false });
 };
 
 /**
@@ -128,7 +154,7 @@ export const generateHardDecimalDivision = (): Question => {
   const quotient = randomDecimal(4, 15, 1);
   const dividend = parseFloat((divisor * quotient).toFixed(1));
   const answer = parseFloat((dividend / divisor).toFixed(2));
-  return createQuestion(`${dividend} ÷ ${divisor} = ?`, answer);
+  return createQuestion(`${dividend} ÷ ${divisor} = ?`, answer, { type: 'decimal', operator: 'division', has_gap: false });
 };
 
 /**
@@ -138,9 +164,7 @@ export const generateHardPercentage = (): Question => {
   const total = randomInt(120, 250);
   const percentage = randomInt(15, 85);
   const part = parseFloat(((percentage / 100) * total).toFixed(1));
-  
-  // Question: "part est X% de total"
-  return createQuestion(`${part} est … % de ${total}`, percentage);
+  return createQuestion(`${part} est … % de ${total}`, percentage, { type: 'decimal', operator: 'division', has_gap: true });
 };
 
 /**
@@ -174,7 +198,7 @@ export const generateM1Question = (): Question => {
   const n2 = a + x;
   const answer = a * a - x * x; // a² - x²
   
-  return createQuestion(`${n1} × ${n2} = ?`, answer);
+  return createQuestion(`${n1} × ${n2} = ?`, answer, { type: 'integer', operator: 'multiplication', has_gap: false });
 };
 
 /**
@@ -193,7 +217,7 @@ export const generateM2Question = (): Question => {
   const n2 = smallB + x;
   const answer = bigA * smallB + x * (bigA - smallB) - x * x;
   
-  return createQuestion(`${n1} × ${n2} = ?`, answer);
+  return createQuestion(`${n1} × ${n2} = ?`, answer, { type: 'integer', operator: 'multiplication', has_gap: false });
 };
 
 /**
@@ -209,7 +233,7 @@ export const generateM3Question = (): Question => {
   const n2 = b - y;
   const answer = a * b - a * y - b * x + x * y;
   
-  return createQuestion(`${n1} × ${n2} = ?`, answer);
+  return createQuestion(`${n1} × ${n2} = ?`, answer, { type: 'integer', operator: 'multiplication', has_gap: false });
 };
 
 /**
@@ -221,7 +245,7 @@ export const generateM4Question = (): Question => {
   const n = randomInt(11, 25);
   const answer = n * multiplier;
   
-  return createQuestion(`${n} × ${multiplier} = ?`, answer);
+  return createQuestion(`${n} × ${multiplier} = ?`, answer, { type: 'integer', operator: 'multiplication', has_gap: false });
 };
 
 /**
@@ -240,7 +264,7 @@ export const generateM5Question = (): Question => {
   
   const answer = parseFloat((dividend / divisor).toFixed(2));
   
-  return createQuestion(`${dividend} ÷ ${divisor} = ?`, answer);
+  return createQuestion(`${dividend} ÷ ${divisor} = ?`, answer, { type: 'decimal', operator: 'division', has_gap: false });
 };
 
 /**
@@ -251,7 +275,7 @@ export const generateM6Question = (): Question => {
   const percentage = randomInt(15, 85);
   const part = parseFloat(((percentage / 100) * total).toFixed(1));
   
-  return createQuestion(`${part} est … % de ${total}`, percentage);
+  return createQuestion(`${part} est … % de ${total}`, percentage, { type: 'decimal', operator: 'division', has_gap: true });
 };
 
 /**
@@ -284,7 +308,8 @@ export type MentalMathMode = 'easy' | 'hard';
 export interface MentalMathTrainingConfig {
   mode: MentalMathMode;
   durationSeconds: number;
-  operations?: string[]; // For easy mode
+  operations?: string[];
+  multSize?: '1x1' | '1x2' | '2x2';
 }
 
 export interface MentalMathCoursConfig {
@@ -297,7 +322,7 @@ export interface MentalMathCoursConfig {
  */
 export const generateTrainingQuestion = (config: MentalMathTrainingConfig): Question => {
   if (config.mode === 'easy') {
-    return generateEasyQuestion(config.operations || ['multiplication', 'addition', 'subtraction', 'division']);
+    return generateEasyQuestion(config.operations || ['multiplication', 'addition', 'subtraction', 'division'], config.multSize);
   } else {
     return generateHardQuestion();
   }

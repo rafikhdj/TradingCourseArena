@@ -29,6 +29,7 @@ export type TrainingStackParamList = {
     durationSeconds: number;
     operations?: string[];
     methodIds?: string[];
+    multSize?: '1x1' | '1x2' | '2x2';
   };
   // Market Making screens
   MarketMakingSetup: undefined;
@@ -36,6 +37,18 @@ export type TrainingStackParamList = {
     scenario: MarketMakingScenario;
     spreadType: SpreadType;
   };
+  // Daily Training
+  DailyTrainingSetup: undefined;
+  // Planning
+  Planning: undefined;
+  // Derivatives / Flashcards
+  DerivativesMode: undefined;
+  FlashcardDecks: { topic: string };
+  FlashcardViewer: { deckId: string; deckTitle: string };
+  // Topic mode (Proba / Brainteaser)
+  TopicMode: { topic: Topic };
+  // Question Bank (Cours)
+  QuestionBank: { topic: Topic };
 };
 
 export type ArenaStackParamList = {

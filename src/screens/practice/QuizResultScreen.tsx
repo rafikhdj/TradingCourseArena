@@ -15,6 +15,7 @@ import { Question, QuizAnswer } from '../../types';
 import { supabase } from '../../services/supabaseClient';
 import { useQueryClient as useReactQueryClient } from '@tanstack/react-query';
 import Toast from 'react-native-toast-message';
+import { saveTopicCompletion } from '../../hooks/useTopicDailyProgress';
 
 type NavigationProp = NativeStackNavigationProp<TrainingStackParamList, 'QuizResult'>;
 type QuizResultRouteProp = RouteProp<TrainingStackParamList, 'QuizResult'>;
@@ -110,20 +111,36 @@ export const QuizResultScreen = () => {
     hasSubmittedRef.current = true;
 
     // For Mental Math, just save stats (accuracy, duration)
+    const isDaily = (config as any)?.mode === 'daily';
+
     if (isMentalMath) {
       console.log('Calling submitMentalMathStats...');
       submitMentalMathStats(attempts, timeSpentSeconds).catch((err) => {
         console.error('Error in submitMentalMathStats:', err);
-        hasSubmittedRef.current = false; // Reset on error so user can retry
+        hasSubmittedRef.current = false;
+      });
+    } else if (isDaily) {
+      submitDailySession(attempts, questions, timeSpent).catch((err) => {
+        console.error('Error in submitDailySession:', err);
+        hasSubmittedRef.current = false;
       });
     } else {
       // Regular quiz - questions should already exist in database
+      const topic = (config as any)?.topic;
+      const correctCount = attempts.filter((a: QuizAnswer) => a.isCorrect).length;
+      const pct = attempts.length > 0 ? Math.round((correctCount / attempts.length) * 100) : 0;
+
       submitAttempts.mutate({
         attempts,
         userId: user.id,
         questions: questions.map((q: Question) => ({ id: q.id, difficulty: q.difficulty })),
       }, {
-        onSuccess: () => {
+        onSuccess: async () => {
+          // Mark the topic as done today
+          if (topic && topic !== 'daily_training') {
+            await saveTopicCompletion(user.id, topic, pct);
+            queryClient.invalidateQueries({ queryKey: ['topicDailyProgress'] });
+          }
           Toast.show({
             type: 'success',
             text1: 'Success',
@@ -141,6 +158,79 @@ export const QuizResultScreen = () => {
       });
     }
   }, [user, attempts.length, isMentalMath, timeSpentSeconds]); // Re-run when user is loaded
+
+  const submitDailySession = async (attempts: QuizAnswer[], questions: Question[], totalTimeMs: number) => {
+    if (!user || attempts.length === 0) return;
+
+    try {
+      const correct = attempts.filter(a => a.isCorrect).length;
+      const avgTime = Math.round(totalTimeMs / attempts.length);
+
+      const breakdown: Record<string, { correct: number; total: number }> = {};
+      attempts.forEach((a, i) => {
+        const q = questions[i];
+        if (!q) return;
+        const topic = q.topic || 'unknown';
+        if (!breakdown[topic]) breakdown[topic] = { correct: 0, total: 0 };
+        breakdown[topic].total++;
+        if (a.isCorrect) breakdown[topic].correct++;
+      });
+
+      const { error: sessionError } = await supabase
+        .from('daily_sessions')
+        .insert({
+          user_id: user.id,
+          total_questions: attempts.length,
+          correct_answers: correct,
+          total_time_ms: totalTimeMs,
+          avg_time_per_question_ms: avgTime,
+          topic_breakdown: breakdown,
+        });
+
+      if (sessionError) {
+        console.error('Error saving daily session:', sessionError);
+      }
+
+      // Also save individual attempts for non-mental-math questions
+      const dbAttempts = attempts
+        .map((a, i) => ({ attempt: a, question: questions[i] }))
+        .filter(({ question }) => question && question.topic !== 'mental_math');
+
+      if (dbAttempts.length > 0) {
+        submitAttempts.mutate({
+          attempts: dbAttempts.map(d => d.attempt),
+          userId: user.id,
+          questions: dbAttempts.map(d => ({ id: d.question.id, difficulty: d.question.difficulty })),
+        });
+      }
+
+      // Update leaderboard
+      const points = Math.round(correct * 1.5);
+      if (points > 0) {
+        await supabase.rpc('increment_leaderboard_points', {
+          user_id_param: user.id,
+          points_to_add: points,
+        });
+      }
+
+      queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
+      queryClient.invalidateQueries({ queryKey: ['userRank'] });
+      queryClient.invalidateQueries({ queryKey: ['dailyProgress'] });
+      queryClient.invalidateQueries({ queryKey: ['topicDailyProgress'] });
+
+      // Mark each covered topic as done for today
+      for (const topic of Object.keys(breakdown)) {
+        const t = breakdown[topic];
+        const pct = t.total > 0 ? Math.round((t.correct / t.total) * 100) : 0;
+        await saveTopicCompletion(user.id, topic, pct);
+      }
+
+      Toast.show({ type: 'success', text1: 'Daily Training saved!', text2: `${correct}/${attempts.length} correct — +${points} pts` });
+    } catch (err: any) {
+      console.error('Error in submitDailySession:', err);
+      Toast.show({ type: 'error', text1: 'Error', text2: err.message || 'Failed to save session' });
+    }
+  };
 
   const submitMentalMathStats = async (attempts: QuizAnswer[], durationSeconds: number) => {
     if (!user || attempts.length === 0) {
@@ -250,10 +340,49 @@ export const QuizResultScreen = () => {
         // The session is already saved
       }
 
+      // Save individual attempts with metadata for detailed stats
+      const sessionId = sessionData[0]?.id;
+      const detailedAttempts = attempts
+        .filter((a: QuizAnswer) => {
+          const q = questions.find((q: Question) => q.id === a.questionId);
+          return q?.metadata;
+        })
+        .map((a: QuizAnswer) => {
+          const q = questions.find((q: Question) => q.id === a.questionId);
+          return {
+            user_id: user.id,
+            session_id: sessionId || null,
+            question_type: q!.metadata!.type,
+            operator: q!.metadata!.operator,
+            has_gap: q!.metadata!.has_gap,
+            mult_size: q!.metadata!.mult_size ?? null,
+            time_ms: a.timeSpentMs,
+            is_correct: a.isCorrect,
+          };
+        });
+
+      if (detailedAttempts.length > 0) {
+        const { error: attemptsError } = await supabase
+          .from('mental_math_attempts')
+          .insert(detailedAttempts);
+
+        if (attemptsError) {
+          console.error('Error saving detailed attempts:', attemptsError);
+        } else {
+          console.log(`✅ Saved ${detailedAttempts.length} detailed attempts`);
+        }
+      }
+
       // Invalidate queries to refresh UI
       queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
       queryClient.invalidateQueries({ queryKey: ['userRank'] });
       queryClient.invalidateQueries({ queryKey: ['mentalMathSessions'] });
+      queryClient.invalidateQueries({ queryKey: ['mentalMathAttempts'] });
+      queryClient.invalidateQueries({ queryKey: ['topicDailyProgress'] });
+
+      // Mark mental_math as done today
+      const mmPct = totalQuestions > 0 ? Math.round((correctCount / totalQuestions) * 100) : 0;
+      await saveTopicCompletion(user.id, 'mental_math', mmPct);
 
       Toast.show({
         type: 'success',
@@ -271,18 +400,22 @@ export const QuizResultScreen = () => {
   };
 
   const handleRetry = () => {
-    // Check if this came from the new MentalMathQuizScreen (has 'mode' in config)
-    const mentalMathConfig = config as any;
-    if (isMentalMath && mentalMathConfig?.mode && (mentalMathConfig.mode === 'easy' || mentalMathConfig.mode === 'hard' || mentalMathConfig.mode === 'cours')) {
-      // Navigate back to MentalMathQuiz with the same params to replay
+    const cfg = config as any;
+
+    if (cfg?.mode === 'daily') {
+      navigation.replace('DailyTrainingSetup' as any);
+      return;
+    }
+
+    if (isMentalMath && cfg?.mode && (cfg.mode === 'easy' || cfg.mode === 'hard' || cfg.mode === 'cours')) {
       navigation.replace('MentalMathQuiz', {
-        mode: mentalMathConfig.mode,
-        durationSeconds: mentalMathConfig.durationSeconds,
-        operations: mentalMathConfig.operations,
-        methodIds: mentalMathConfig.methodIds,
+        mode: cfg.mode,
+        durationSeconds: cfg.durationSeconds,
+        operations: cfg.operations,
+        methodIds: cfg.methodIds,
+        multSize: cfg.multSize,   // preserve multiplication size
       });
     } else {
-      // Regular practice or old mental math flow
       navigation.navigate('PracticeSetup', { topic: config.topic });
     }
   };
@@ -291,13 +424,58 @@ export const QuizResultScreen = () => {
     navigation.navigate('Training');
   };
 
+  const isDaily = (config as any)?.mode === 'daily';
+
+  // For MCQ questions, resolve the choice ID → full label
+  const resolveChoiceLabel = (question: Question, answerId: any): string => {
+    if (!answerId && answerId !== 0) return 'N/A';
+    if (question.type === 'mcq' && question.choices) {
+      const choice = question.choices.find((c: any) => c.id === String(answerId));
+      if (choice) return choice.label;
+    }
+    return String(answerId);
+  };
+
+  // Build topic breakdown for daily mode
+  const topicBreakdown = React.useMemo(() => {
+    if (!isDaily) return null;
+    const breakdown: Record<string, { correct: number; total: number }> = {};
+    attempts.forEach((a: QuizAnswer, i: number) => {
+      const q = questions[i];
+      if (!q) return;
+      const topic = q.topic || 'unknown';
+      if (!breakdown[topic]) breakdown[topic] = { correct: 0, total: 0 };
+      breakdown[topic].total++;
+      if (a.isCorrect) breakdown[topic].correct++;
+    });
+    return breakdown;
+  }, [isDaily, attempts, questions]);
+
+  const topicLabels: Record<string, string> = {
+    mental_math: '🧮 Mental Math',
+    probability: '🎲 Probability',
+    derivatives: '📈 Derivatives',
+    brainteaser: '🧩 Brainteaser',
+  };
+
+  const getTitle = () => {
+    if (isDaily) return 'Daily Training Complete!';
+    if (isMentalMath) return 'Game Over!';
+    return 'Quiz Complete!';
+  };
+
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.header}>
           <Typography variant="h2" style={styles.title}>
-            {isMentalMath ? 'Game Over!' : 'Quiz Complete!'}
+            {getTitle()}
           </Typography>
+          {isDaily && (
+            <Typography variant="caption" color={colors.textSecondary} style={{ marginTop: 4 }}>
+              {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
+            </Typography>
+          )}
         </View>
 
         <Card style={styles.summaryCard}>
@@ -319,6 +497,16 @@ export const QuizResultScreen = () => {
                 {timeSpentSeconds}s
               </Typography>
             </View>
+            {isDaily && (
+              <View style={styles.statItem}>
+                <Typography variant="caption" color={colors.textTertiary}>
+                  Avg / Question
+                </Typography>
+                <Typography variant="bodyBold" color={colors.text}>
+                  {actualTotalQuestions > 0 ? Math.round(timeSpentSeconds / actualTotalQuestions) : 0}s
+                </Typography>
+              </View>
+            )}
             {isMentalMath && (
               <>
                 <View style={styles.statItem}>
@@ -341,6 +529,28 @@ export const QuizResultScreen = () => {
             )}
           </View>
         </Card>
+
+        {/* Daily topic breakdown */}
+        {isDaily && topicBreakdown && Object.keys(topicBreakdown).length > 0 && (
+          <Card style={styles.topicBreakdownCard}>
+            <Typography variant="bodyBold" color={colors.text} style={{ marginBottom: 12 }}>
+              Breakdown by Topic
+            </Typography>
+            {Object.entries(topicBreakdown).map(([topic, { correct, total }]) => {
+              const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+              return (
+                <View key={topic} style={styles.topicRow}>
+                  <Typography variant="body" color={colors.text} style={{ flex: 1 }}>
+                    {topicLabels[topic] || topic}
+                  </Typography>
+                  <Typography variant="bodyBold" color={pct >= 70 ? colors.correct : pct >= 40 ? '#FF9500' : colors.incorrect}>
+                    {correct}/{total} ({pct}%)
+                  </Typography>
+                </View>
+              );
+            })}
+          </Card>
+        )}
 
         {questions.length > 0 && (
           <View style={styles.resultsSection}>
@@ -378,16 +588,16 @@ export const QuizResultScreen = () => {
                     <Typography variant="captionBold" color={colors.textTertiary}>
                       Your Answer:
                     </Typography>
-                    <Typography variant="body" color={colors.text}>
-                      {String(attempt?.answer || 'N/A')}
+                    <Typography variant="body" color={colors.text} style={styles.answerText}>
+                      {resolveChoiceLabel(question, attempt?.answer) || 'N/A'}
                     </Typography>
                   </View>
                   <View style={styles.answerRow}>
                     <Typography variant="captionBold" color={colors.textTertiary}>
                       Correct Answer:
                     </Typography>
-                    <Typography variant="body" color={colors.correct}>
-                      {String(question.answer)}
+                    <Typography variant="body" color={colors.correct} style={styles.answerText}>
+                      {resolveChoiceLabel(question, question.answer)}
                     </Typography>
                   </View>
                 </View>
@@ -409,24 +619,47 @@ export const QuizResultScreen = () => {
         )}
 
         <View style={styles.actions}>
-          {!isMentalMath && (
-            <Button
-              title="Retry Similar Quiz"
-              onPress={handleRetry}
-              variant="secondary"
-              size="large"
-              fullWidth
-              style={styles.button}
-            />
+          {isDaily ? (
+            <>
+              <Button
+                title="Back to Training"
+                onPress={handleBackToHome}
+                variant="primary"
+                size="large"
+                fullWidth
+                style={styles.button}
+              />
+              <Button
+                title="Train Again"
+                onPress={handleRetry}
+                variant="secondary"
+                size="large"
+                fullWidth
+                style={styles.button}
+              />
+            </>
+          ) : (
+            <>
+              {!isMentalMath && (
+                <Button
+                  title="Retry Similar Quiz"
+                  onPress={handleRetry}
+                  variant="secondary"
+                  size="large"
+                  fullWidth
+                  style={styles.button}
+                />
+              )}
+              <Button
+                title={isMentalMath ? "Play Again" : "Back to Home"}
+                onPress={isMentalMath ? handleRetry : handleBackToHome}
+                variant={isMentalMath ? "secondary" : "primary"}
+                size="large"
+                fullWidth
+                style={styles.button}
+              />
+            </>
           )}
-          <Button
-            title={isMentalMath ? "Play Again" : "Back to Home"}
-            onPress={isMentalMath ? handleRetry : handleBackToHome}
-            variant={isMentalMath ? "secondary" : "primary"}
-            size="large"
-            fullWidth
-            style={styles.button}
-          />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -503,7 +736,13 @@ const styles = StyleSheet.create({
   answerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  answerText: {
+    flex: 1,
+    textAlign: 'right',
+    flexWrap: 'wrap',
   },
   explanation: {
     marginTop: 12,
@@ -511,6 +750,18 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.border,
     gap: 4,
+  },
+  topicBreakdownCard: {
+    marginBottom: 24,
+    gap: 4,
+  },
+  topicRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.border,
   },
   actions: {
     gap: 12,

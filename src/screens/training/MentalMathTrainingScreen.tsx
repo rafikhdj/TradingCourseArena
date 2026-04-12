@@ -13,8 +13,13 @@ import { MentalMathMode } from '../../utils/mentalMathGenerators';
 type NavigationProp = NativeStackNavigationProp<TrainingStackParamList, 'MentalMathTraining'>;
 
 const DURATIONS = [60, 120];
+const MULT_SIZES = [
+  { key: '1x1' as const, label: '1×1', desc: '2–12 × 2–12' },
+  { key: '1x2' as const, label: '1×2', desc: '2–12 × 10–99' },
+  { key: '2x2' as const, label: '2×2', desc: '10–99 × 10–99' },
+];
 const EASY_OPERATIONS = [
-  { id: 'multiplication', label: '×', description: '2-digit × 2-digit' },
+  { id: 'multiplication', label: '×', description: 'Multiplication' },
   { id: 'addition', label: '+', description: '3-digit + 3-digit' },
   { id: 'subtraction', label: '−', description: '3-digit − 3-digit' },
   { id: 'division', label: '÷', description: '3-digit ÷ 2-digit' },
@@ -25,6 +30,7 @@ export const MentalMathTrainingScreen = () => {
   const [mode, setMode] = useState<MentalMathMode>('easy');
   const [duration, setDuration] = useState(60);
   const [selectedOperations, setSelectedOperations] = useState<string[]>(['multiplication', 'addition', 'subtraction', 'division']);
+  const [multSize, setMultSize] = useState<'1x1' | '1x2' | '2x2'>('1x1');
 
   const toggleOperation = (opId: string) => {
     setSelectedOperations(prev => {
@@ -42,6 +48,7 @@ export const MentalMathTrainingScreen = () => {
       mode,
       durationSeconds: duration,
       operations: mode === 'easy' ? selectedOperations : undefined,
+      multSize: mode === 'easy' ? multSize : undefined,
     });
   };
 
@@ -140,6 +147,38 @@ export const MentalMathTrainingScreen = () => {
                     color={selectedOperations.includes(op.id) ? colors.background : colors.textSecondary}
                   >
                     {op.description}
+                  </Typography>
+                </TouchableOpacity>
+              ))}
+            </View>
+          </View>
+        )}
+
+        {/* Multiplication size (Easy mode, only when multiplication selected) */}
+        {mode === 'easy' && selectedOperations.includes('multiplication') && (
+          <View style={styles.section}>
+            <Typography variant="bodyBold" color={colors.textSecondary} style={styles.sectionLabel}>
+              Multiplication Size
+            </Typography>
+            <View style={styles.durationContainer}>
+              {MULT_SIZES.map((s) => (
+                <TouchableOpacity
+                  key={s.key}
+                  style={[styles.durationButton, multSize === s.key && styles.durationButtonActive]}
+                  onPress={() => setMultSize(s.key)}
+                >
+                  <Typography
+                    variant="h3"
+                    color={multSize === s.key ? colors.background : colors.text}
+                  >
+                    {s.label}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    color={multSize === s.key ? colors.background : colors.textSecondary}
+                    style={{ marginTop: 4 }}
+                  >
+                    {s.desc}
                   </Typography>
                 </TouchableOpacity>
               ))}

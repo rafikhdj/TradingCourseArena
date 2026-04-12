@@ -25,7 +25,7 @@ export const MentalMathQuizScreen = () => {
   const route = useRoute<QuizRouteProp>();
   const { user } = useAuth();
   
-  const { mode, durationSeconds, operations, methodIds } = route.params;
+  const { mode, durationSeconds, operations, methodIds, multSize } = route.params;
   const isCours = mode === 'cours';
 
   // State
@@ -55,7 +55,8 @@ export const MentalMathQuizScreen = () => {
       return generateTrainingQuestion({ 
         mode: mode as MentalMathMode, 
         durationSeconds, 
-        operations 
+        operations,
+        multSize,
       });
     }
   };
@@ -164,7 +165,11 @@ export const MentalMathQuizScreen = () => {
   };
 
   const normalizeNumericInput = (input: string): string => {
-    return input.trim().replace(',', '.');
+    return input
+      .trim()
+      .replace(',', '.')      // French locale comma → period
+      .replace('−', '-')      // Unicode minus → ASCII minus
+      .replace('\u2212', '-');
   };
 
   const parseNumericAnswer = (input: string | number): number | null => {
@@ -339,7 +344,7 @@ export const MentalMathQuizScreen = () => {
             placeholderTextColor={colors.textTertiary}
             value={selectedAnswer}
             onChangeText={handleInputChange}
-            keyboardType="decimal-pad"
+            keyboardType={Platform.OS === 'ios' ? 'numbers-and-punctuation' : 'decimal-pad'}
             autoFocus
             returnKeyType="done"
             editable={!gameEnded}

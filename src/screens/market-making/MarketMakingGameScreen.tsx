@@ -72,26 +72,38 @@ export const MarketMakingGameScreen = () => {
   const [positionResult, setPositionResult] = useState<{ correct: boolean; expected: number } | null>(null);
   const [pnlResult, setPnlResult] = useState<{ correct: boolean; expected: number; breakdown: string } | null>(null);
 
+  const [showHistory, setShowHistory] = useState(false);
+
   const scrollViewRef = useRef<ScrollView>(null);
   const bidInputRef = useRef<TextInput>(null);
 
   // Initialize game
   useEffect(() => {
     messageIdCounter = 0;
-    addMessage('system', scenario.question);
-    addMessage('system', `Please make me a market with a maximum spread of ${maxSpreadPct}%.`);
+    addMessage('system', scenario.question, undefined, 0);
+    addMessage('system', `Please make me a market with a maximum spread of ${maxSpreadPct}%.`, undefined, 1);
     setTimeout(() => bidInputRef.current?.focus(), 300);
   }, []);
 
-  // Auto-scroll on new messages
+  // Auto-scroll on new messages — multiple delays to ensure content is rendered
   useEffect(() => {
-    setTimeout(() => {
+    const scrollToBottom = () => {
       scrollViewRef.current?.scrollToEnd({ animated: true });
-    }, 100);
+    };
+    // Scroll after short delay and again after longer delay (for layout)
+    const t1 = setTimeout(scrollToBottom, 150);
+    const t2 = setTimeout(scrollToBottom, 400);
+    const t3 = setTimeout(scrollToBottom, 800);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+    };
   }, [messages, phase, positionResult, pnlResult]);
 
-  const addMessage = (type: GameMessage['type'], text: string, highlight?: GameMessage['highlight']) => {
-    setMessages((prev) => [...prev, { id: nextMessageId(), type, text, highlight }]);
+  const addMessage = (type: GameMessage['type'], text: string, highlight?: GameMessage['highlight'], msgRound?: number) => {
+    const r = msgRound ?? round;
+    setMessages((prev) => [...prev, { id: nextMessageId(), type, text, highlight, round: r }]);
   };
 
   // ========================================
@@ -214,16 +226,18 @@ export const MarketMakingGameScreen = () => {
     setTrades(newTrades);
 
     if (traderAction === 'mine') {
-      addMessage('trader', `Mine. I buy at your ask of ${formatNumber(ask)}.`);
+      addMessage('trader', 'Mine.', undefined, 0);
     } else {
-      addMessage('trader', `Yours. I sell at your bid of ${formatNumber(bid)}.`);
+      addMessage('trader', 'Yours.', undefined, 0);
     }
 
     if (round >= MAX_ROUNDS) {
       finishTrading(newTrades);
     } else {
-      setRound((r) => r + 1);
-      addMessage('system', `Please make me a next market with a maximum spread of ${maxSpreadPct}%.`);
+      const nextRound = round + 1;
+      setRound(nextRound);
+      setShowHistory(false);
+      addMessage('system', `Please make me a next market with a maximum spread of ${maxSpreadPct}%.`, undefined, nextRound);
       setBidInput('');
       setAskInput('');
       setTimeout(() => bidInputRef.current?.focus(), 200);
@@ -255,15 +269,17 @@ export const MarketMakingGameScreen = () => {
   // ========================================
   const finishTrading = (finalTrades: MarketMakingTrade[]) => {
     if (finalTrades.length === 0) {
-      // No trades happened (bluff on round 1)
-      addMessage('system', '✅ No trades were made. The game is over!');
-      addMessage('info', `The real value was: ${formatNumber(scenario.real_value)} ${scenario.unit}`);
+      addMessage('system', '✅ No trades were made. The game is over!', undefined, 0);
+      addMessage('info', `The real value was: ${formatNumber(scenario.real_value)} ${scenario.unit}`, undefined, 0);
       setPhase('GAME_OVER');
       return;
     }
+    setShowHistory(true);
     addMessage(
       'system',
-      '✅ This was the final round. Now I will ask a few questions about your position.'
+      '✅ This was the final round. Now I will ask a few questions about your position.',
+      undefined,
+      0
     );
     setPhase('TECHNICAL_POSITION');
   };
@@ -285,19 +301,21 @@ export const MarketMakingGameScreen = () => {
     setPositionResult({ correct: isCorrect, expected: correctPosition });
 
     if (isCorrect) {
-      addMessage('result', `Your position: ${userPosition}. Correct! ✅`, 'correct');
+      addMessage('result', `Your position: ${userPosition}. Correct! ✅`, 'correct', 0);
     } else {
       addMessage(
         'result',
         `Your position: ${userPosition}. Incorrect ❌. The correct answer is ${correctPosition}.`,
-        'incorrect'
+        'incorrect',
+        0
       );
     }
 
-    // Move to PnL question
     addMessage(
       'system',
-      `Given that the real value is ${formatNumber(scenario.real_value)} ${scenario.unit}, what will your PnL be?`
+      `Given that the real value is ${formatNumber(scenario.real_value)} ${scenario.unit}, what will your PnL be?`,
+      undefined,
+      0
     );
     setPhase('TECHNICAL_PNL');
   };
@@ -321,12 +339,13 @@ export const MarketMakingGameScreen = () => {
     setPnlResult({ correct: isCorrect, expected: correctPnL, breakdown });
 
     if (isCorrect) {
-      addMessage('result', `Your PnL: ${formatNumber(userPnL)}. Correct! ✅`, 'correct');
+      addMessage('result', `Your PnL: ${formatNumber(userPnL)}. Correct! ✅`, 'correct', 0);
     } else {
       addMessage(
         'result',
         `Your PnL: ${formatNumber(userPnL)}. Incorrect ❌. The correct value is ${formatNumber(correctPnL)}.`,
-        'incorrect'
+        'incorrect',
+        0
       );
     }
 
@@ -598,8 +617,40 @@ export const MarketMakingGameScreen = () => {
           contentContainerStyle={styles.messagesContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          onContentSizeChange={() => {
+            scrollViewRef.current?.scrollToEnd({ animated: true });
+          }}
         >
-          {messages.map(renderMessage)}
+          {(() => {
+            const hiddenCount = messages.filter(
+              (m) => m.round !== undefined && m.round !== 0 && m.round < round
+            ).length;
+            const hasHiddenMessages = hiddenCount > 0 && round > 1;
+
+            return (
+              <>
+                {hasHiddenMessages && (
+                  <TouchableOpacity
+                    style={styles.historyToggle}
+                    onPress={() => setShowHistory(!showHistory)}
+                    activeOpacity={0.7}
+                  >
+                    <Typography variant="captionBold" color={colors.primary}>
+                      {showHistory
+                        ? '🔽 Hide previous rounds'
+                        : `🔒 Show previous rounds (${hiddenCount} messages)`}
+                    </Typography>
+                  </TouchableOpacity>
+                )}
+                {messages.map((msg) => {
+                  const isPreviousRound =
+                    msg.round !== undefined && msg.round !== 0 && msg.round < round;
+                  if (isPreviousRound && !showHistory) return null;
+                  return renderMessage(msg);
+                })}
+              </>
+            );
+          })()}
         </ScrollView>
 
         {/* Input area */}
@@ -760,5 +811,14 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     alignItems: 'center',
+  },
+  historyToggle: {
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: colors.primary + '15',
+    borderWidth: 1,
+    borderColor: colors.primary + '30',
+    alignItems: 'center',
+    marginBottom: 4,
   },
 });

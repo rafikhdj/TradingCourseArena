@@ -32,7 +32,7 @@
     },
     "extra": {
       "supabaseUrl": "https://qcdylwlggtvvcwnwyqko.supabase.co",
-      "supabaseAnonKey": "sb_secret_35d8Vl6jN9af_OwINhrdnw_epB3XllQ",
+      "supabaseAnonKey": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFjZHlsd2xnZ3R2dmN3bnd5cWtvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjQ2MDcxNzEsImV4cCI6MjA4MDE4MzE3MX0.68RTqI9m5djVV1HjhSJhok5C63SbmbrnVz3-tCXbhck",
       "eas": {
         "projectId": "afc2fd14-2ec0-4b09-a54d-7a6c69dd24af"
       }

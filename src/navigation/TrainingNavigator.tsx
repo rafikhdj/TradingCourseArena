@@ -11,6 +11,13 @@ import { MentalMathCoursScreen } from '../screens/training/MentalMathCoursScreen
 import { MentalMathQuizScreen } from '../screens/training/MentalMathQuizScreen';
 import { MarketMakingSetupScreen } from '../screens/market-making/MarketMakingSetupScreen';
 import { MarketMakingGameScreen } from '../screens/market-making/MarketMakingGameScreen';
+import { DerivativesModeScreen } from '../screens/training/DerivativesModeScreen';
+import { DailyTrainingSetupScreen } from '../screens/training/DailyTrainingSetupScreen';
+import { PlanningScreen } from '../screens/training/PlanningScreen';
+import { FlashcardDecksScreen } from '../screens/flashcards/FlashcardDecksScreen';
+import { FlashcardViewerScreen } from '../screens/flashcards/FlashcardViewerScreen';
+import { TopicModeScreen } from '../screens/training/TopicModeScreen';
+import { QuestionBankScreen } from '../screens/training/QuestionBankScreen';
 
 const Stack = createNativeStackNavigator<TrainingStackParamList>();
 
@@ -32,6 +39,13 @@ export const TrainingNavigator = () => {
       <Stack.Screen name="MentalMathQuiz" component={MentalMathQuizScreen} />
       <Stack.Screen name="MarketMakingSetup" component={MarketMakingSetupScreen} />
       <Stack.Screen name="MarketMakingGame" component={MarketMakingGameScreen} />
+      <Stack.Screen name="DailyTrainingSetup" component={DailyTrainingSetupScreen} />
+      <Stack.Screen name="Planning" component={PlanningScreen} />
+      <Stack.Screen name="DerivativesMode" component={DerivativesModeScreen} />
+      <Stack.Screen name="FlashcardDecks" component={FlashcardDecksScreen} />
+      <Stack.Screen name="FlashcardViewer" component={FlashcardViewerScreen} />
+      <Stack.Screen name="TopicMode" component={TopicModeScreen} />
+      <Stack.Screen name="QuestionBank" component={QuestionBankScreen} />
     </Stack.Navigator>
   );
 };

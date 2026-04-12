@@ -75,7 +75,11 @@ export const InfiniteQuizScreen = () => {
   // Preload is handled automatically by useInfiniteQuestions hook
   
   const normalizeNumericInput = (input: string): string => {
-    return input.trim().replace(',', '.');
+    return input
+      .trim()
+      .replace(',', '.')
+      .replace('−', '-')
+      .replace('\u2212', '-');
   };
   
   // Parse a fraction string like "5/12" to a decimal number
@@ -154,10 +158,12 @@ export const InfiniteQuizScreen = () => {
   const saveAttempt = async (question: Question, userAnswer: string | number, isCorrect: boolean) => {
     if (!user) return;
     
+    // Skip saving for locally-generated mental math questions (no real DB id)
+    if (question.topic === 'mental_math') return;
+    
     try {
       const timeSpent = Date.now() - questionStartTime.current;
       
-      // Save attempt to database (background save, no blocking)
       const answerToStore = question.type === 'numeric' 
         ? (parseNumericAnswer(userAnswer) ?? userAnswer)
         : userAnswer;
@@ -170,21 +176,17 @@ export const InfiniteQuizScreen = () => {
         is_correct: isCorrect,
       });
       
-      // Update leaderboard if correct (non-blocking)
       if (isCorrect && question.difficulty) {
-        // Calculate points based on difficulty (simple: 1 point per correct answer)
         const points = question.difficulty;
         await supabase.rpc('increment_leaderboard_points', {
           user_id_param: user.id,
           points_to_add: points,
         });
         
-        // Invalidate queries in background
         queryClient.invalidateQueries({ queryKey: ['leaderboard'] });
         queryClient.invalidateQueries({ queryKey: ['userRank'] });
       }
     } catch (err) {
-      // Silent fail - don't block UI
       console.error('Error saving attempt:', err);
     }
   };
