@@ -38,6 +38,10 @@ export const TrainingScreen = () => {
           </Typography>
         </View>
 
+        <TouchableOpacity style={[styles.marketMakingCard, {marginBottom: 24}]} onPress={() => navigation.navigate('Workouts')}>
+          <View style={styles.marketMakingInfo}><Typography variant="h3">Daily Workouts</Typography><Typography variant="caption" color={colors.textSecondary}>Create your recurring training routine</Typography></View>
+          <Typography variant="bodyBold" color={colors.primary}>→</Typography>
+        </TouchableOpacity>
         <View style={styles.topicsSection}>
           <Typography variant="h3" style={styles.sectionTitle}>
             Practice Topics
