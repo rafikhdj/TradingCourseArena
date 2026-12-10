@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -20,10 +20,13 @@ export const PracticeSetupScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<PracticeSetupRouteProp>();
   const initialTopic = route.params?.topic;
+  const workout = route.params?.workout;
+  const loadingWorkout = useRef(false);
+  const [workoutError, setWorkoutError] = useState<string>();
 
   const [topic, setTopic] = useState<Topic | undefined>(initialTopic);
   const [difficulty, setDifficulty] = useState<Difficulty>('easy'); // Changed to 'easy' to match questions with difficulty=1
-  const [numberOfQuestions, setNumberOfQuestions] = useState(10);
+  const [numberOfQuestions, setNumberOfQuestions] = useState(route.params?.numberOfQuestions ?? 10);
 
   // Mental Math specific state
   const [operations, setOperations] = useState<MentalMathOperation[]>(['addition', 'subtraction', 'multiplication', 'division']);
@@ -33,7 +36,7 @@ export const PracticeSetupScreen = () => {
 
   const { refetch, isFetching } = useQuestions({
     topic,
-    difficulty,
+    difficulty: workout ? undefined : difficulty,
     limit: numberOfQuestions,
     enabled: false,
   });
@@ -83,11 +86,16 @@ export const PracticeSetupScreen = () => {
       return;
     }
 
+    if (workout && loadingWorkout.current) return;
+    if (workout) loadingWorkout.current = true;
+    setWorkoutError(undefined);
     // Regular quiz flow
     try {
       const { data: questions, error } = await refetch();
+      if (workout && !navigation.isFocused()) return;
 
       if (error) {
+        if (workout) { setWorkoutError('Could not load questions. Please try again.'); return; }
         console.error('Error fetching questions:', error);
         Alert.alert(
           'Error',
@@ -97,6 +105,7 @@ export const PracticeSetupScreen = () => {
       }
 
       if (!questions || questions.length === 0) {
+        if (workout) { setWorkoutError('No questions are available for this exercise.'); return; }
         Alert.alert(
           'No Questions Found',
           `No questions found for ${topicLabels[topic]} with ${difficulty} difficulty. Please try a different difficulty or topic.`
@@ -104,7 +113,7 @@ export const PracticeSetupScreen = () => {
         return;
       }
 
-      navigation.navigate('Quiz', {
+      const params = {
         questions,
         config: {
           topic,
@@ -112,13 +121,22 @@ export const PracticeSetupScreen = () => {
           numberOfQuestions,
         },
         isMentalMath: false,
-      });
+        workout,
+      };
+      if (workout) navigation.replace('Quiz', params);
+      else navigation.navigate('Quiz', params);
     } catch (err) {
+      if (workout) {
+        if (navigation.isFocused()) setWorkoutError('Could not load questions. Please try again.');
+        return;
+      }
       console.error('Exception fetching questions:', err);
       Alert.alert(
         'Error',
         `An error occurred while loading questions: ${err instanceof Error ? err.message : 'Unknown error'}`
       );
+    } finally {
+      loadingWorkout.current = false;
     }
   };
 
@@ -134,6 +152,17 @@ export const PracticeSetupScreen = () => {
 
   const isMentalMath = topic === 'mental_math';
 
+  if (workout && topic) return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={[styles.content, {gap: 12}]}>
+        <Typography variant="h2">{topicLabels[topic]}</Typography>
+        <Typography variant="body">{numberOfQuestions} questions</Typography>
+        {!!workoutError && <Typography variant="body">{workoutError}</Typography>}
+        <Button title="Start Practice" onPress={handleStart} loading={isFetching} disabled={isFetching} />
+        <Button title="Back to workout" onPress={() => navigation.goBack()} variant="outline" />
+      </ScrollView>
+    </SafeAreaView>
+  );
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.content}>

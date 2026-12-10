@@ -1,3 +1,4 @@
+import { WorkoutCompletion } from './WorkoutCompletion';
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -22,7 +23,7 @@ type QuizResultRouteProp = RouteProp<TrainingStackParamList, 'QuizResult'>;
 export const QuizResultScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<QuizResultRouteProp>();
-  const { attempts, questions, config, timeSpent, isMentalMath = false } = route.params;
+  const { attempts, questions, config, timeSpent, isMentalMath = false, workout } = route.params;
   const { user } = useAuth();
   const submitAttempts = useSubmitAttempts();
   const queryClient = useReactQueryClient();
@@ -409,6 +410,9 @@ export const QuizResultScreen = () => {
         )}
 
         <View style={styles.actions}>
+          {workout ? <WorkoutCompletion token={workout}
+            count={isMentalMath ? Number(attempts.some((a: QuizAnswer) => String(a.answer).trim() !== '')) : new Set(attempts.filter((a: QuizAnswer) => String(a.answer).trim() !== '').map((a: QuizAnswer) => a.questionId)).size}
+            onBack={() => navigation.popTo('Workouts')} /> : <>
           {!isMentalMath && (
             <Button
               title="Retry Similar Quiz"
@@ -427,6 +431,7 @@ export const QuizResultScreen = () => {
             fullWidth
             style={styles.button}
           />
+         </>}
         </View>
       </ScrollView>
     </SafeAreaView>

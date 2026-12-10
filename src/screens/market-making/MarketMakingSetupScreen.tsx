@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TrainingStackParamList } from '../../navigation/types';
 import { Typography } from '../../components/Typography';
@@ -16,6 +16,7 @@ type QuestionCategory = 'all' | 'fact' | 'guesstimate';
 
 export const MarketMakingSetupScreen = () => {
   const navigation = useNavigation<NavigationProp>();
+  const { params } = useRoute<RouteProp<TrainingStackParamList, 'MarketMakingSetup'>>();
   const [spreadType, setSpreadType] = useState<SpreadType>('20');
   const [questionCategory, setQuestionCategory] = useState<QuestionCategory>('all');
 
@@ -23,10 +24,9 @@ export const MarketMakingSetupScreen = () => {
   const { scenarios, loading } = useMarketMakingScenarios(categoryFilter);
 
   const handleSelectScenario = (scenario: MarketMakingScenario) => {
-    navigation.navigate('MarketMakingGame', {
-      scenario,
-      spreadType,
-    });
+    const game = {scenario, spreadType, workout: params?.workout};
+    if (params?.workout) navigation.replace('MarketMakingGame', game);
+    else navigation.navigate('MarketMakingGame', game);
   };
 
   const spreadOptions: { label: string; value: SpreadType }[] = [

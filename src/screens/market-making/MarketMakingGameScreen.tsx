@@ -1,3 +1,4 @@
+import { WorkoutCompletion } from '../practice/WorkoutCompletion';
 import React, { useState, useRef, useEffect } from 'react';
 import {
   View,
@@ -49,7 +50,7 @@ const nextMessageId = () => `msg_${++messageIdCounter}`;
 export const MarketMakingGameScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<GameRouteProp>();
-  const { scenario, spreadType } = route.params;
+  const { scenario, spreadType, workout } = route.params;
 
   const maxSpreadPct =
     spreadType === 'predefined'
@@ -561,12 +562,14 @@ export const MarketMakingGameScreen = () => {
               </Typography>
             </View>
             <View style={styles.gameOverButtons}>
+              {workout ? <WorkoutCompletion token={workout} count={1} onBack={() => navigation.popTo('Workouts')} /> : <>
               <TouchableOpacity style={styles.playAgainButton} onPress={handlePlayAgain} activeOpacity={0.7}>
                 <Typography variant="bodyBold" color={colors.background}>Play Again</Typography>
               </TouchableOpacity>
               <TouchableOpacity style={styles.backToTrainingButton} onPress={() => navigation.navigate('Training')} activeOpacity={0.7}>
                 <Typography variant="bodyBold" color={colors.primary}>Back to Training</Typography>
               </TouchableOpacity>
+            </>}
             </View>
           </View>
         );

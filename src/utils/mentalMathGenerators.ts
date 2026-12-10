@@ -19,7 +19,9 @@ const randomDecimal = (min: number, max: number, decimals: number = 1): number =
 const createQuestion = (statement: string, answer: number | string): Question => ({
   id: `mental_math_${Date.now()}_${Math.random()}`,
   statement,
-  answer: typeof answer === 'number' ? answer : answer,
+  answer,
+  explanation: '',
+  created_at: new Date().toISOString(),
   type: 'numeric',
   topic: 'mental_math',
   difficulty: 3,

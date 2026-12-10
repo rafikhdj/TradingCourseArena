@@ -20,7 +20,7 @@ export const QuizScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<QuizRouteProp>();
   const { user } = useAuth();
-  const { questions: initialQuestions, config, isMentalMath = false } = route.params;
+  const { questions: initialQuestions, config, isMentalMath = false, workout } = route.params;
   
   const mentalMathConfig = isMentalMath ? (config as MentalMathConfig) : null;
 
@@ -206,7 +206,7 @@ export const QuizScreen = () => {
       return userAnswer === correctAnswer;
     } else if (question.type === 'numeric') {
       const parsedUser = parseNumericAnswer(userAnswer);
-      const parsedCorrect = parseNumericAnswer(correctAnswer);
+      const parsedCorrect = Array.isArray(correctAnswer) ? null : parseNumericAnswer(correctAnswer);
       
       if (parsedUser === null || parsedCorrect === null) {
         if (isMentalMath) {
@@ -353,6 +353,7 @@ export const QuizScreen = () => {
             config,
             timeSpent: totalTime,
             isMentalMath: false,
+            workout,
           });
         } else {
           setCurrentIndex(newIndex);
