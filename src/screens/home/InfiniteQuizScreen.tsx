@@ -139,7 +139,7 @@ export const InfiniteQuizScreen = () => {
       
       // Try numeric comparison (handles decimals and fraction values)
       const parsedUser = parseNumericAnswer(userAnswer);
-      const parsedCorrect = parseNumericAnswer(correctAnswer);
+      const parsedCorrect = Array.isArray(correctAnswer) ? null : parseNumericAnswer(correctAnswer);
       
       if (parsedUser !== null && parsedCorrect !== null) {
         return Math.abs(parsedUser - parsedCorrect) < 0.0001;

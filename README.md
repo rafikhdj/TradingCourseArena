@@ -57,18 +57,9 @@ EXPO_PUBLIC_SUPABASE_URL=your_supabase_project_url
 EXPO_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
 ```
 
-Alternatively, you can add these to `app.json` under `expo.extra`:
+Use the Supabase publishable key (or legacy anon key), not the secret or service-role key. Expo public variables are included in the client bundle.
 
-```json
-{
-  "expo": {
-    "extra": {
-      "supabaseUrl": "your_supabase_project_url",
-      "supabaseAnonKey": "your_supabase_anon_key"
-    }
-  }
-}
-```
+For recurring training plans, local iOS notifications, and the verification steps, see [Daily Workouts](DAILY_WORKOUTS.md).
 
 ### 4. Set Up Database
 

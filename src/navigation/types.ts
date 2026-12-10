@@ -1,3 +1,4 @@
+import type { WorkoutLaunch } from '../services/workouts';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import { Topic, Difficulty, MarketMakingScenario, SpreadType } from '../types';
 
@@ -14,28 +15,31 @@ export type HomeStackParamList = {
 export type TrainingStackParamList = {
   Training: undefined;
   Workouts: undefined;
-  PracticeSetup: { topic?: Topic } | undefined;
+  PracticeSetup: { topic?: Topic; numberOfQuestions?: number; workout?: WorkoutLaunch } | undefined;
   Quiz: { 
     questions: any[]; 
     config: any; 
     isMentalMath?: boolean;
+    workout?: WorkoutLaunch;
   };
-  QuizResult: { attempts: any[]; questions: any[]; config: any; timeSpent: number; isMentalMath?: boolean };
+  QuizResult: { attempts: any[]; questions: any[]; config: any; timeSpent: number; isMentalMath?: boolean; workout?: WorkoutLaunch };
   // Mental Math new screens
   MentalMathMode: undefined;
   MentalMathTraining: undefined;
   MentalMathCours: undefined;
   MentalMathQuiz: {
-    mode: 'easy' | 'hard' | 'cours';
+    mode: 'easy' | 'hard' | 'cours' | 'zetamac';
     durationSeconds: number;
     operations?: string[];
     methodIds?: string[];
+    workout?: WorkoutLaunch;
   };
   // Market Making screens
-  MarketMakingSetup: undefined;
+  MarketMakingSetup: { workout?: WorkoutLaunch } | undefined;
   MarketMakingGame: {
     scenario: MarketMakingScenario;
     spreadType: SpreadType;
+    workout?: WorkoutLaunch;
   };
 };
 

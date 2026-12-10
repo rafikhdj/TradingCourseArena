@@ -32,10 +32,12 @@
     },
     "extra": {
       "supabaseUrl": "https://qcdylwlggtvvcwnwyqko.supabase.co",
-      "supabaseAnonKey": "sb_secret_35d8Vl6jN9af_OwINhrdnw_epB3XllQ",
       "eas": {
         "projectId": "afc2fd14-2ec0-4b09-a54d-7a6c69dd24af"
       }
-    }
+    },
+    "plugins": [
+      "expo-notifications"
+    ]
   }
 }
