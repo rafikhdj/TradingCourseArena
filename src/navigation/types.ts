@@ -13,6 +13,7 @@ export type HomeStackParamList = {
 
 export type TrainingStackParamList = {
   Training: undefined;
+  Workouts: undefined;
   PracticeSetup: { topic?: Topic } | undefined;
   Quiz: { 
     questions: any[]; 
