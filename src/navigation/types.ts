@@ -25,12 +25,15 @@ export type TrainingStackParamList = {
   MentalMathTraining: undefined;
   MentalMathCours: undefined;
   MentalMathQuiz: {
-    mode: 'easy' | 'hard' | 'cours';
+    mode: 'easy' | 'hard' | 'cours' | 'drill';
     durationSeconds: number;
     operations?: string[];
     methodIds?: string[];
     multSize?: '1x1' | '1x2' | '2x2';
+    drillPairs?: { a: number; b: number }[];
   };
+  WeakSpots: undefined;
+  MentalMathHeatmap: undefined;
   // Market Making screens
   MarketMakingSetup: undefined;
   MarketMakingGame: {
@@ -49,6 +52,10 @@ export type TrainingStackParamList = {
   TopicMode: { topic: Topic };
   // Question Bank (Cours)
   QuestionBank: { topic: Topic };
+  // Task Library
+  TaskLibrary: undefined;
+  // Question Editor
+  QuestionEditor: { questionId: string; topic: string };
 };
 
 export type ArenaStackParamList = {

@@ -356,6 +356,8 @@ export const QuizResultScreen = () => {
             operator: q!.metadata!.operator,
             has_gap: q!.metadata!.has_gap,
             mult_size: q!.metadata!.mult_size ?? null,
+            operand_a: q!.metadata!.operand_a ?? null,
+            operand_b: q!.metadata!.operand_b ?? null,
             time_ms: a.timeSpentMs,
             is_correct: a.isCorrect,
           };
@@ -407,13 +409,14 @@ export const QuizResultScreen = () => {
       return;
     }
 
-    if (isMentalMath && cfg?.mode && (cfg.mode === 'easy' || cfg.mode === 'hard' || cfg.mode === 'cours')) {
+    if (isMentalMath && cfg?.mode && (cfg.mode === 'easy' || cfg.mode === 'hard' || cfg.mode === 'cours' || cfg.mode === 'drill')) {
       navigation.replace('MentalMathQuiz', {
         mode: cfg.mode,
         durationSeconds: cfg.durationSeconds,
         operations: cfg.operations,
         methodIds: cfg.methodIds,
-        multSize: cfg.multSize,   // preserve multiplication size
+        multSize: cfg.multSize,
+        drillPairs: cfg.drillPairs, // preserve drill pairs
       });
     } else {
       navigation.navigate('PracticeSetup', { topic: config.topic });
@@ -428,12 +431,14 @@ export const QuizResultScreen = () => {
 
   // For MCQ questions, resolve the choice ID → full label
   const resolveChoiceLabel = (question: Question, answerId: any): string => {
-    if (!answerId && answerId !== 0) return 'N/A';
-    if (question.type === 'mcq' && question.choices) {
-      const choice = question.choices.find((c: any) => c.id === String(answerId));
-      if (choice) return choice.label;
+    if (answerId === null || answerId === undefined || answerId === '') return 'Pas de réponse';
+    // Normalise: answer can be a JSON array (e.g. ["a"]) or plain string
+    const id = Array.isArray(answerId) ? String(answerId[0]) : String(answerId);
+    if (question.type === 'mcq' && question.choices && question.choices.length > 0) {
+      const choice = question.choices.find((c: any) => c.id === id);
+      if (choice) return `${id.toUpperCase()}. ${choice.label}`;
     }
-    return String(answerId);
+    return id;
   };
 
   // Build topic breakdown for daily mode

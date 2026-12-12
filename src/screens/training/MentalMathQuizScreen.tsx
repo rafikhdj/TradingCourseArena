@@ -9,9 +9,10 @@ import { Typography } from '../../components/Typography';
 import { Card } from '../../components/Card';
 import { colors } from '../../theme/colors';
 import { Question, QuizAnswer } from '../../types';
-import { 
-  generateTrainingQuestion, 
+import {
+  generateTrainingQuestion,
   generateCoursQuestion,
+  generateFromPair,
   MentalMathMode,
 } from '../../utils/mentalMathGenerators';
 import { MethodId } from '../../data/mentalMathMethods';
@@ -24,9 +25,12 @@ export const MentalMathQuizScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<QuizRouteProp>();
   const { user } = useAuth();
-  
-  const { mode, durationSeconds, operations, methodIds, multSize } = route.params;
+
+  const { mode, durationSeconds, operations, methodIds, multSize, drillPairs } = route.params;
   const isCours = mode === 'cours';
+  const isDrill = mode === 'drill';
+  const drillPairsRef = useRef(drillPairs ?? []);
+  const drillIndexRef = useRef(0);
 
   // State
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -36,29 +40,36 @@ export const MentalMathQuizScreen = () => {
   const [startTime] = useState(Date.now());
   const [timeRemaining, setTimeRemaining] = useState(durationSeconds);
   const [gameEnded, setGameEnded] = useState(false);
-  
+
   // Refs
   const questionStartTime = useRef(Date.now());
   const isSubmitting = useRef(false);
-  const autoAdvanceTimeout = useRef<NodeJS.Timeout | null>(null);
-  const textInputRef = useRef<TextInput>(null);
-  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const autoAdvanceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const textInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const timerIntervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const answersRef = useRef<QuizAnswer[]>([]);
   const questionsRef = useRef<Question[]>([]);
   const currentQuestionRef = useRef<Question | null>(null);
 
   // Generate a new question based on mode
   const generateQuestion = (): Question => {
+    if (isDrill && drillPairsRef.current.length > 0) {
+      // Cycle through weak pairs in order, then loop
+      const pairs = drillPairsRef.current;
+      const idx = drillIndexRef.current % pairs.length;
+      drillIndexRef.current++;
+      const pair = pairs[idx];
+      return generateFromPair(pair.a, pair.b);
+    }
     if (isCours && methodIds) {
       return generateCoursQuestion({ methodIds: methodIds as MethodId[], durationSeconds });
-    } else {
-      return generateTrainingQuestion({ 
-        mode: mode as MentalMathMode, 
-        durationSeconds, 
-        operations,
-        multSize,
-      });
     }
+    return generateTrainingQuestion({
+      mode: mode as MentalMathMode,
+      durationSeconds,
+      operations,
+      multSize,
+    });
   };
 
   // Initialize first question and timer
@@ -67,19 +78,19 @@ export const MentalMathQuizScreen = () => {
     setCurrentQuestion(firstQuestion);
     questionStartTime.current = Date.now();
     answersRef.current = [];
-    
+
     // Start timer
     const startTimeMs = Date.now();
     timerIntervalRef.current = setInterval(() => {
       const elapsed = Math.floor((Date.now() - startTimeMs) / 1000);
       const remaining = Math.max(0, durationSeconds - elapsed);
       setTimeRemaining(remaining);
-      
+
       if (remaining === 0) {
         endGame();
       }
     }, 100);
-    
+
     return () => {
       if (timerIntervalRef.current) {
         clearInterval(timerIntervalRef.current);
@@ -119,22 +130,22 @@ export const MentalMathQuizScreen = () => {
     }
     setGameEnded(true);
     Keyboard.dismiss();
-    
+
     const totalTime = Date.now() - startTime;
     const latestAnswers = answersRef.current;
     const latestQuestions = questionsRef.current;
     const latestCurrentQuestion = currentQuestionRef.current;
-    
+
     // Ensure we have all questions that were answered
     const allQuestions = [...latestQuestions];
     if (latestCurrentQuestion && !allQuestions.find(q => q.id === latestCurrentQuestion.id)) {
       allQuestions.push(latestCurrentQuestion);
     }
-    
+
     navigation.replace('QuizResult', {
       attempts: latestAnswers,
       questions: allQuestions,
-      config: { mode, durationSeconds, operations, methodIds },
+      config: { mode, durationSeconds, operations, methodIds, multSize },
       timeSpent: totalTime,
       isMentalMath: true,
     });
@@ -187,12 +198,12 @@ export const MentalMathQuizScreen = () => {
   const checkAnswer = (userAnswer: string | number, question: Question): boolean => {
     const correctAnswer = question.answer;
     const parsedUser = parseNumericAnswer(userAnswer);
-    const parsedCorrect = parseNumericAnswer(correctAnswer);
-    
+    const parsedCorrect = parseNumericAnswer(Array.isArray(correctAnswer) ? correctAnswer[0] : correctAnswer);
+
     if (parsedUser === null || parsedCorrect === null) {
       return false;
     }
-    
+
     // Allow small tolerance for decimal answers
     const tolerance = parsedCorrect === 0 ? 0.01 : Math.abs(parsedCorrect) * 0.01;
     return Math.abs(parsedUser - parsedCorrect) <= tolerance;
@@ -253,7 +264,7 @@ export const MentalMathQuizScreen = () => {
       setSelectedAnswer('');
       questionStartTime.current = Date.now();
       isSubmitting.current = false;
-      
+
       setTimeout(() => {
         textInputRef.current?.focus();
       }, 50);
@@ -314,14 +325,35 @@ export const MentalMathQuizScreen = () => {
             ← Back
           </Typography>
         </TouchableOpacity>
-        
+
         <View style={styles.headerInfo}>
           <Typography variant="caption" color={colors.textSecondary}>
-            {getModeLabel()} • Questions: {answers.filter(a => a.isCorrect).length}
+            {getModeLabel()}
           </Typography>
+          {/* Timer */}
           <Typography variant="h2" color={timeRemaining <= 10 ? colors.incorrect : colors.primary}>
             {Math.floor(timeRemaining / 60)}:{(timeRemaining % 60).toString().padStart(2, '0')}
           </Typography>
+        </View>
+
+        {/* Counters: total answered + correct */}
+        <View style={styles.countersRow}>
+          <View style={styles.counterBox}>
+            <Typography variant="h3" color={colors.text}>{answers.length}</Typography>
+            <Typography variant="caption" color={colors.textTertiary}>Total</Typography>
+          </View>
+          <View style={[styles.counterBox, { borderLeftWidth: 1, borderLeftColor: colors.border }]}>
+            <Typography variant="h3" color={colors.correct}>
+              {answers.filter(a => a.isCorrect).length}
+            </Typography>
+            <Typography variant="caption" color={colors.textTertiary}>Corrects</Typography>
+          </View>
+          <View style={[styles.counterBox, { borderLeftWidth: 1, borderLeftColor: colors.border }]}>
+            <Typography variant="h3" color={colors.incorrect}>
+              {answers.filter(a => !a.isCorrect).length}
+            </Typography>
+            <Typography variant="caption" color={colors.textTertiary}>Ratés</Typography>
+          </View>
         </View>
       </View>
 
@@ -368,23 +400,23 @@ export const MentalMathQuizScreen = () => {
                   timeSpentMs: timeSpent,
                   isCorrect: false,
                 };
-                
+
                 const newAnswers = [...answers, answer];
                 setAnswers(newAnswers);
-                
+
                 setQuestions((prev) => {
                   if (currentQuestion && !prev.find(q => q.id === currentQuestion.id)) {
                     return [...prev, currentQuestion];
                   }
                   return prev;
                 });
-                
+
                 const nextQuestion = generateQuestion();
                 setQuestions((prev) => [...prev, nextQuestion]);
                 setCurrentQuestion(nextQuestion);
                 setSelectedAnswer('');
                 questionStartTime.current = Date.now();
-                
+
                 setTimeout(() => {
                   textInputRef.current?.focus();
                 }, 50);
@@ -419,6 +451,21 @@ const styles = StyleSheet.create({
   headerInfo: {
     alignItems: 'center',
     gap: 4,
+  },
+  countersRow: {
+    flexDirection: 'row',
+    marginTop: 10,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  counterBox: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 8,
+    gap: 2,
   },
   loadingContainer: {
     flex: 1,

@@ -70,7 +70,8 @@ const QuestionCard: React.FC<{
   isSaved: boolean;
   onToggleCompleted: () => void;
   onToggleSaved: () => void;
-}> = ({ question, isCompleted, isSaved, onToggleCompleted, onToggleSaved }) => {
+  onEdit: () => void;
+}> = ({ question, isCompleted, isSaved, onToggleCompleted, onToggleSaved, onEdit }) => {
   const [expanded, setExpanded] = useState(false);
   const diff = DIFFICULTY_LABELS[question.difficulty] ?? { label: 'N/A', color: colors.textTertiary };
 
@@ -178,6 +179,14 @@ const QuestionCard: React.FC<{
           <Typography variant="caption" color={isCompleted ? colors.correct : colors.textTertiary}>
             {isCompleted ? '✅ Vue' : '○ Marquer vue'}
           </Typography>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.actionBtn}
+          onPress={onEdit}
+          activeOpacity={0.75}
+        >
+          <Typography variant="caption" color={colors.textTertiary}>✏️ Modifier</Typography>
         </TouchableOpacity>
       </View>
     </View>
@@ -376,6 +385,7 @@ export const QuestionBankScreen = () => {
               isSaved={!!progressMap[q.id]?.is_saved}
               onToggleCompleted={() => toggleCompleted(q.id)}
               onToggleSaved={() => toggleSaved(q.id)}
+              onEdit={() => navigation.navigate('QuestionEditor', { questionId: q.id, topic })}
             />
           ))}
         </ScrollView>

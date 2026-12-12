@@ -1,7 +1,16 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../services/supabaseClient';
 import { useAuth } from './useAuth';
-import { DayType, PLANNING_BLOCKS } from '../utils/planningData';
+import { DayType } from '../utils/planningData';
+
+export interface PlanningTask {
+  id: string;
+  template_id: string | null;
+  name: string;
+  color: string;
+  time_minutes: number | null;
+  done: boolean;
+}
 
 export interface RevisionSession {
   id: string;
@@ -10,6 +19,7 @@ export interface RevisionSession {
   day_type: DayType | null;
   completed_blocks: string[];
   zetamach_score: number | null;
+  tasks: PlanningTask[];
   created_at: string;
 }
 
@@ -27,7 +37,7 @@ export const usePlanningProgress = () => {
   const today = getLocalDateString();
 
   // ── GET today's session ──────────────────────────────────────────────────
-  const { data: todaySession, isLoading } = useQuery<RevisionSession | null>({
+  const { data: todaySession, isLoading, refetch } = useQuery<RevisionSession | null>({
     queryKey: QUERY_KEY(user?.id),
     queryFn: async () => {
       if (!user) return null;
@@ -51,6 +61,7 @@ export const usePlanningProgress = () => {
       day_type: DayType | null;
       completed_blocks: string[];
       zetamach_score: number | null;
+      tasks: PlanningTask[];
     }) => {
       if (!user) return;
       const { error } = await supabase
@@ -62,29 +73,73 @@ export const usePlanningProgress = () => {
       if (error) throw error;
     },
     onSuccess: () => {
+      // Invalidate + refetch so local state re-sync sees fresh data
       queryClient.invalidateQueries({ queryKey: ['planningProgress', user?.id] });
+      queryClient.refetchQueries({ queryKey: QUERY_KEY(user?.id) });
     },
     onError: (err: any) => {
       console.error('[usePlanningProgress] upsert error:', JSON.stringify(err));
+      // Show visible alert so the user knows saving failed
+      const msg = err?.message ?? JSON.stringify(err);
+      console.warn('[Planning] Save failed:', msg);
+      // Import Toast if available, otherwise use Alert
+      try {
+        const Toast = require('react-native-toast-message').default;
+        Toast.show({
+          type: 'error',
+          text1: 'Sauvegarde échouée',
+          text2: msg.includes('tasks') ? 'Colonne "tasks" manquante — exécutez la migration SQL.' : msg,
+        });
+      } catch {
+        // Toast not available, error already in console
+      }
     },
   });
 
-  // ── Public API — takes the optimistic local state as source of truth ─────
-  /**
-   * Call with the FULL current local state so the upsert is always consistent.
-   */
+  // ── Public API ────────────────────────────────────────────────────────────
+
+  const buildBestScore = (zetamach_score: number | null) => {
+    const currentBest = todaySession?.zetamach_score ?? null;
+    return zetamach_score !== null && currentBest !== null
+      ? Math.max(zetamach_score, currentBest)
+      : zetamach_score ?? currentBest;
+  };
+
+  /** Fire-and-forget persist (for checkbox toggles, time edits, deletes). */
   const persist = (
     day_type: DayType | null,
     completed_blocks: string[],
-    zetamach_score: number | null
+    zetamach_score: number | null,
+    tasks: PlanningTask[]
   ) => {
-    upsertMutation.mutate({ day_type, completed_blocks, zetamach_score });
+    upsertMutation.mutate({
+      day_type, completed_blocks,
+      zetamach_score: buildBestScore(zetamach_score),
+      tasks,
+    });
+  };
+
+  /** Awaitable persist — use when you need to confirm the save before proceeding. */
+  const persistAsync = async (
+    day_type: DayType | null,
+    completed_blocks: string[],
+    zetamach_score: number | null,
+    tasks: PlanningTask[]
+  ) => {
+    await upsertMutation.mutateAsync({
+      day_type, completed_blocks,
+      zetamach_score: buildBestScore(zetamach_score),
+      tasks,
+    });
   };
 
   return {
     todaySession,
     isLoading,
+    isSaving: upsertMutation.isPending,
     persist,
+    persistAsync,
+    refetch,
   };
 };
 

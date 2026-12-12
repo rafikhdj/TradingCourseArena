@@ -74,8 +74,8 @@ export const MarketMakingGameScreen = () => {
 
   const [showHistory, setShowHistory] = useState(false);
 
-  const scrollViewRef = useRef<ScrollView>(null);
-  const bidInputRef = useRef<TextInput>(null);
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const bidInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   // Initialize game
   useEffect(() => {

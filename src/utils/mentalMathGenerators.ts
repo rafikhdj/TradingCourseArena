@@ -23,6 +23,8 @@ interface QuestionMeta {
   operator: MentalMathOperation;
   has_gap: boolean;
   mult_size?: '1x1' | '1x2' | '2x2' | null;
+  operand_a?: number;
+  operand_b?: number;
 }
 
 const createQuestion = (statement: string, answer: number | string, meta?: QuestionMeta): Question => ({
@@ -63,6 +65,8 @@ export const generateEasyMultiplication = (multSize?: '1x1' | '1x2' | '2x2'): Qu
     operator: 'multiplication',
     has_gap: false,
     mult_size: resolvedSize,
+    operand_a: a,
+    operand_b: b,
   });
 };
 
@@ -333,4 +337,22 @@ export const generateTrainingQuestion = (config: MentalMathTrainingConfig): Ques
  */
 export const generateCoursQuestion = (config: MentalMathCoursConfig): Question => {
   return generateMethodQuestion(config.methodIds);
+};
+
+/**
+ * Generate a multiplication question from a specific pair (for drill / weak-spot mode).
+ * Randomly swaps a and b for variety.
+ */
+export const generateFromPair = (a: number, b: number): Question => {
+  const [x, y] = Math.random() > 0.5 ? [a, b] : [b, a];
+  const size: '1x1' | '1x2' | '2x2' =
+    x < 13 && y < 13 ? '1x1' : x < 13 || y < 13 ? '1x2' : '2x2';
+  return createQuestion(`${x} × ${y} = ?`, x * y, {
+    type: 'integer',
+    operator: 'multiplication',
+    has_gap: false,
+    mult_size: size,
+    operand_a: x,
+    operand_b: y,
+  });
 };

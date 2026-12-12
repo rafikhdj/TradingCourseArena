@@ -33,9 +33,9 @@ export const QuizScreen = () => {
   const [startTime] = useState(Date.now());
   const questionStartTime = useRef(Date.now());
   const isSubmitting = useRef(false);
-  const autoAdvanceTimeout = useRef<NodeJS.Timeout | null>(null);
-  const textInputRef = useRef<TextInput>(null);
-  const timerIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const autoAdvanceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const textInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const timerIntervalRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const answersRef = useRef<QuizAnswer[]>([]); // Keep latest answers in ref for timer callback
   const questionsRef = useRef<Question[]>([]); // Keep latest questions in ref for timer callback
   const currentQuestionRef = useRef<Question | null>(null); // Keep current question in ref
@@ -237,10 +237,11 @@ export const QuizScreen = () => {
     const correctAnswer = question.answer;
     
     if (question.type === 'mcq') {
-      return userAnswer === correctAnswer;
+      const correctId = Array.isArray(correctAnswer) ? String(correctAnswer[0]) : String(correctAnswer);
+      return String(userAnswer) === correctId;
     } else if (question.type === 'numeric') {
       const parsedUser = parseNumericAnswer(userAnswer);
-      const parsedCorrect = parseNumericAnswer(correctAnswer);
+      const parsedCorrect = parseNumericAnswer(Array.isArray(correctAnswer) ? correctAnswer[0] : correctAnswer);
       
       if (parsedUser === null || parsedCorrect === null) {
         if (isMentalMath) {
@@ -453,10 +454,22 @@ export const QuizScreen = () => {
                 variant="body"
                 color={selectedAnswer === choice.id ? colors.background : colors.text}
               >
-                {choice.label}
+                {choice.id.toUpperCase()}. {choice.label}
               </Typography>
             </TouchableOpacity>
           ))}
+          {/* Skip — always visible for MCQ questions */}
+          {!isMentalMath && (
+            <TouchableOpacity
+              style={styles.skipInline}
+              onPress={() => { if (!isSubmitting.current) handleAnswer(''); }}
+              activeOpacity={0.7}
+            >
+              <Typography variant="caption" color={colors.textTertiary}>
+                Passer cette question →
+              </Typography>
+            </TouchableOpacity>
+          )}
         </View>
       );
     } else {
@@ -699,5 +712,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     alignItems: 'center',
     alignSelf: 'center',
+  },
+  skipInline: {
+    marginTop: 12,
+    paddingVertical: 10,
+    alignItems: 'center',
   },
 });

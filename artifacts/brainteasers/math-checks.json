@@ -1,0 +1,152 @@
+{
+  "chocolates": {
+    "winning_moves_from_25_35": [
+      [
+        16,
+        26
+      ]
+    ],
+    "25_25_winning": true
+  },
+  "knight_exactly_10": 741,
+  "palindromes": {
+    "count": 16,
+    "min": [
+      28,
+      1412,
+      0
+    ],
+    "max": [
+      251,
+      951,
+      1202
+    ]
+  },
+  "coprime_subset": [
+    193,
+    [
+      1,
+      11,
+      13,
+      17,
+      19,
+      23,
+      25,
+      27,
+      28,
+      29
+    ]
+  ],
+  "digit_products": {
+    "96": "268",
+    "10000": "255558"
+  },
+  "bridges": [
+    {
+      "minutes": 17,
+      "moves": [
+        {
+          "people": [
+            1,
+            2
+          ],
+          "to_far": true
+        },
+        {
+          "people": [
+            1
+          ],
+          "to_far": false
+        },
+        {
+          "people": [
+            5,
+            10
+          ],
+          "to_far": true
+        },
+        {
+          "people": [
+            2
+          ],
+          "to_far": false
+        },
+        {
+          "people": [
+            1,
+            2
+          ],
+          "to_far": true
+        }
+      ]
+    },
+    {
+      "minutes": 26,
+      "moves": [
+        {
+          "people": [
+            4,
+            5
+          ],
+          "to_far": true
+        },
+        {
+          "people": [
+            4
+          ],
+          "to_far": false
+        },
+        {
+          "people": [
+            4,
+            6
+          ],
+          "to_far": true
+        },
+        {
+          "people": [
+            4
+          ],
+          "to_far": false
+        },
+        {
+          "people": [
+            4,
+            7
+          ],
+          "to_far": true
+        }
+      ]
+    }
+  ],
+  "apples_continuous": "1600/3",
+  "fishermen": {
+    "minimum": 25,
+    "trace": [
+      [
+        8,
+        16
+      ],
+      [
+        5,
+        10
+      ],
+      [
+        3,
+        6
+      ]
+    ]
+  },
+  "tennis_winner_stays": {
+    "valid_histories": 2,
+    "fourth_match_options": [
+      [
+        2,
+        [
+          0,
+          2
+        ]
+      ]
+    ]
+  }
+}

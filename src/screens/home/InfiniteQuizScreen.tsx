@@ -25,13 +25,16 @@ export const InfiniteQuizScreen = () => {
   
   const [selectedAnswer, setSelectedAnswer] = useState<string | number>('');
   const questionStartTime = useRef(Date.now());
-  const [isLocked, setIsLocked] = useState(false); // Use state instead of ref for disabled buttons
-  const autoAdvanceTimeout = useRef<NodeJS.Timeout | null>(null);
-  const mcqSelectTimeout = useRef<NodeJS.Timeout | null>(null); // Track MCQ selection timeout
-  const textInputRef = useRef<TextInput>(null);
+  const [isLocked, setIsLocked] = useState(false);
+  const autoAdvanceTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const mcqSelectTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const textInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const [feedback, setFeedback] = useState<'correct' | 'incorrect' | null>(null);
   const [showAnswer, setShowAnswer] = useState(false);
-  const currentQuestionRef = useRef<Question | null>(null); // Keep ref in sync for ChatGPT button
+  const currentQuestionRef = useRef<Question | null>(null);
+  // Session counters
+  const [totalAnswered, setTotalAnswered] = useState(0);
+  const [totalCorrect, setTotalCorrect] = useState(0);
   
   // Load initial batch on mount
   useEffect(() => {
@@ -127,7 +130,8 @@ export const InfiniteQuizScreen = () => {
     const correctAnswer = question.answer;
     
     if (question.type === 'mcq') {
-      return userAnswer === correctAnswer;
+      const correctId = Array.isArray(correctAnswer) ? String(correctAnswer[0]) : String(correctAnswer);
+      return String(userAnswer) === correctId;
     } else if (question.type === 'numeric') {
       // First try exact string comparison (handles fractions like "5/12")
       const userStr = String(userAnswer).trim();
@@ -143,7 +147,7 @@ export const InfiniteQuizScreen = () => {
       
       // Try numeric comparison (handles decimals and fraction values)
       const parsedUser = parseNumericAnswer(userAnswer);
-      const parsedCorrect = parseNumericAnswer(correctAnswer);
+      const parsedCorrect = parseNumericAnswer(Array.isArray(correctAnswer) ? correctAnswer[0] : correctAnswer);
       
       if (parsedUser !== null && parsedCorrect !== null) {
         return Math.abs(parsedUser - parsedCorrect) < 0.0001;
@@ -216,6 +220,8 @@ export const InfiniteQuizScreen = () => {
     
     const isCorrect = checkAnswer(answerToCheck, currentQuestion);
     setFeedback(isCorrect ? 'correct' : 'incorrect');
+    setTotalAnswered(n => n + 1);
+    if (isCorrect) setTotalCorrect(n => n + 1);
     
     // Save attempt in background (non-blocking)
     saveAttempt(currentQuestion, answerToCheck, isCorrect).catch((err) => {
@@ -476,9 +482,25 @@ export const InfiniteQuizScreen = () => {
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.questionContainer}>
+            {/* Session counters */}
+            <View style={styles.sessionCounters}>
+              <View style={styles.sessionCounterItem}>
+                <Typography variant="bodyBold" color={colors.text}>{totalAnswered}</Typography>
+                <Typography variant="caption" color={colors.textTertiary}>Répondues</Typography>
+              </View>
+              <View style={[styles.sessionCounterItem, { borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.border }]}>
+                <Typography variant="bodyBold" color={colors.correct}>{totalCorrect}</Typography>
+                <Typography variant="caption" color={colors.textTertiary}>Correctes</Typography>
+              </View>
+              <View style={styles.sessionCounterItem}>
+                <Typography variant="bodyBold" color={colors.incorrect}>{totalAnswered - totalCorrect}</Typography>
+                <Typography variant="caption" color={colors.textTertiary}>Ratées</Typography>
+              </View>
+            </View>
+
             <Card style={styles.questionCard}>
               <Typography variant="body" color={colors.textTertiary} style={styles.questionNumber}>
-                Question
+                #{totalAnswered + 1}
               </Typography>
               <TouchableOpacity
                 activeOpacity={0.7}
@@ -504,7 +526,15 @@ export const InfiniteQuizScreen = () => {
                     Réponse correcte :
                   </Typography>
                   <Typography variant="h3" color={colors.correct} style={styles.correctAnswer}>
-                    {String(currentQuestion.answer)}
+                    {(() => {
+                      const ans = currentQuestion.answer;
+                      const rawId = Array.isArray(ans) ? String(ans[0]) : String(ans);
+                      if (currentQuestion.type === 'mcq' && currentQuestion.choices?.length) {
+                        const choice = (currentQuestion.choices as { id: string; label: string }[]).find(c => c.id === rawId);
+                        return choice ? `${rawId.toUpperCase()}. ${choice.label}` : rawId;
+                      }
+                      return rawId;
+                    })()}
                   </Typography>
                       {currentQuestion.explanation && (
                     <Typography variant="body" color={colors.textSecondary} style={styles.explanation}>
@@ -610,7 +640,21 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   questionContainer: {
-    gap: 24,
+    gap: 16,
+  },
+  sessionCounters: {
+    flexDirection: 'row',
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    overflow: 'hidden',
+  },
+  sessionCounterItem: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: 8,
+    gap: 2,
   },
   questionCard: {
     padding: 24,

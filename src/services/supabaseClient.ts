@@ -32,7 +32,7 @@ const getStorage = () => {
 };
 
 // Lazy initialization of Supabase client
-let supabaseClient: ReturnType<typeof createClient> | null = null;
+let supabaseClient: ReturnType<typeof createClient<any, 'public'>> | null = null;
 
 export const getSupabase = () => {
   if (!supabaseClient) {

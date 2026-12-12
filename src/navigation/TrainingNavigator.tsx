@@ -18,6 +18,10 @@ import { FlashcardDecksScreen } from '../screens/flashcards/FlashcardDecksScreen
 import { FlashcardViewerScreen } from '../screens/flashcards/FlashcardViewerScreen';
 import { TopicModeScreen } from '../screens/training/TopicModeScreen';
 import { QuestionBankScreen } from '../screens/training/QuestionBankScreen';
+import { TaskLibraryScreen } from '../screens/training/TaskLibraryScreen';
+import { WeakSpotsScreen } from '../screens/training/WeakSpotsScreen';
+import { MentalMathHeatmapScreen } from '../screens/training/MentalMathHeatmapScreen';
+import { QuestionEditorScreen } from '../screens/training/QuestionEditorScreen';
 
 const Stack = createNativeStackNavigator<TrainingStackParamList>();
 
@@ -46,6 +50,10 @@ export const TrainingNavigator = () => {
       <Stack.Screen name="FlashcardViewer" component={FlashcardViewerScreen} />
       <Stack.Screen name="TopicMode" component={TopicModeScreen} />
       <Stack.Screen name="QuestionBank" component={QuestionBankScreen} />
+      <Stack.Screen name="TaskLibrary" component={TaskLibraryScreen} />
+      <Stack.Screen name="WeakSpots" component={WeakSpotsScreen} />
+      <Stack.Screen name="MentalMathHeatmap" component={MentalMathHeatmapScreen} />
+      <Stack.Screen name="QuestionEditor" component={QuestionEditorScreen} />
     </Stack.Navigator>
   );
 };
