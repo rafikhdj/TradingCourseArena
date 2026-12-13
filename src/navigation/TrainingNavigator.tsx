@@ -23,6 +23,8 @@ import { WeakSpotsScreen } from '../screens/training/WeakSpotsScreen';
 import { MentalMathHeatmapScreen } from '../screens/training/MentalMathHeatmapScreen';
 import { QuestionEditorScreen } from '../screens/training/QuestionEditorScreen';
 
+import { WorkoutScreen } from '../screens/training/WorkoutScreen';
+
 const Stack = createNativeStackNavigator<TrainingStackParamList>();
 
 export const TrainingNavigator = () => {
@@ -34,6 +36,7 @@ export const TrainingNavigator = () => {
       }}
     >
       <Stack.Screen name="Training" component={TrainingScreen} />
+      <Stack.Screen name="Workouts" component={WorkoutScreen} />
       <Stack.Screen name="PracticeSetup" component={PracticeSetupScreen} />
       <Stack.Screen name="Quiz" component={QuizScreen} />
       <Stack.Screen name="QuizResult" component={QuizResultScreen} />

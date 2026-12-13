@@ -11,6 +11,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TrainingStackParamList } from '../../navigation/types';
+import { RichContent } from '../../components/RichContent';
 import { Typography } from '../../components/Typography';
 import { colors } from '../../theme/colors';
 import { Topic, Question } from '../../types';
@@ -103,15 +104,9 @@ const QuestionCard: React.FC<{
       </TouchableOpacity>
 
       {/* Statement */}
-      <TouchableOpacity onPress={() => setExpanded((v) => !v)} activeOpacity={0.85}>
-        <Typography
-          variant="body"
-          color={colors.text}
-          style={styles.statement}
-          numberOfLines={expanded ? undefined : 3}
-        >
-          {question.statement}
-        </Typography>
+      <TouchableOpacity onPress={() => setExpanded(v => !v)} activeOpacity={0.85}>
+        {question.theme === 'audit:incomplete' && <Typography variant="captionBold" color={colors.warning}>Correction à compléter · exclue des quiz</Typography>}
+        {expanded ? <RichContent content={question.statement} /> : <Typography variant="body" style={styles.statement} numberOfLines={3}>{question.statement}</Typography>}
       </TouchableOpacity>
 
       {/* Expanded content */}
@@ -133,29 +128,14 @@ const QuestionCard: React.FC<{
             </View>
           )}
 
-          {/* Answer */}
           <View style={styles.answerBlock}>
-            <Typography variant="captionBold" color={colors.correct}>
-              Réponse :{'  '}
-              <Typography variant="caption" color={colors.text}>
-                {Array.isArray(question.answer)
-                  ? question.answer.join(', ')
-                  : String(question.answer)}
-              </Typography>
-            </Typography>
+            <Typography variant="bodyBold" color={colors.correct}>Réponse synthétique</Typography>
+            <RichContent content={Array.isArray(question.answer) ? question.answer.join(', ') : String(question.answer)} color={colors.correct} />
           </View>
-
-          {/* Explanation */}
-          {!!question.explanation && (
-            <View style={styles.explanationBlock}>
-              <Typography variant="captionBold" color={colors.textSecondary}>
-                Explication
-              </Typography>
-              <Typography variant="caption" color={colors.textSecondary} style={styles.explanationText}>
-                {question.explanation}
-              </Typography>
-            </View>
-          )}
+          {!!question.explanation && <View style={styles.explanationBlock}>
+            <Typography variant="bodyBold" color={colors.primary}>Correction détaillée</Typography>
+            <RichContent content={question.explanation} />
+          </View>}
         </View>
       )}
 

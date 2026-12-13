@@ -26,7 +26,7 @@ export const MentalMathQuizScreen = () => {
   const route = useRoute<QuizRouteProp>();
   const { user } = useAuth();
 
-  const { mode, durationSeconds, operations, methodIds, multSize, drillPairs } = route.params;
+  const { mode, durationSeconds, operations, methodIds, multSize, drillPairs, workout } = route.params;
   const isCours = mode === 'cours';
   const isDrill = mode === 'drill';
   const drillPairsRef = useRef(drillPairs ?? []);
@@ -60,6 +60,23 @@ export const MentalMathQuizScreen = () => {
       drillIndexRef.current++;
       const pair = pairs[idx];
       return generateFromPair(pair.a, pair.b);
+    }
+    if (mode === 'zetamac') {
+      const rand = (low: number, high: number) => low + Math.floor(Math.random() * (high - low + 1));
+      const operator = (['addition', 'subtraction', 'multiplication', 'division'] as const)[rand(0, 3)];
+      const a = rand(2, 100), b = rand(2, 100), m = rand(2, 12);
+      const [statement, answer] = ({
+        addition: [`${a} + ${b}`, a+b],
+        subtraction: [`${a+b} − ${b}`, a],
+        multiplication: [`${m} × ${a}`, m*a],
+        division: [`${m*a} ÷ ${m}`, a],
+      } as const)[operator];
+      return {
+        id: `zetamac-${Date.now()}-${Math.random().toString(36).slice(2)}`,
+        statement: `${statement} = ?`, answer, topic: 'mental_math', type: 'numeric',
+        difficulty: 1, explanation: `${statement} = ${answer}`, created_at: new Date().toISOString(),
+        metadata: { type: 'integer', operator, has_gap: false },
+      };
     }
     if (isCours && methodIds) {
       return generateCoursQuestion({ methodIds: methodIds as MethodId[], durationSeconds });
@@ -148,6 +165,7 @@ export const MentalMathQuizScreen = () => {
       config: { mode, durationSeconds, operations, methodIds, multSize },
       timeSpent: totalTime,
       isMentalMath: true,
+      workout,
     });
   };
 
@@ -246,6 +264,7 @@ export const MentalMathQuizScreen = () => {
     } else {
       newAnswers = [...answers, answer];
     }
+    answersRef.current = newAnswers;
     setAnswers(newAnswers);
 
     // Add current question to questions list
@@ -314,7 +333,7 @@ export const MentalMathQuizScreen = () => {
 
   const getModeLabel = () => {
     if (isCours) return 'Cours';
-    return mode === 'easy' ? 'Easy' : 'Hard';
+    return mode === 'zetamac' ? 'Zetamac' : mode === 'easy' ? 'Easy' : 'Hard';
   };
 
   return (
@@ -401,7 +420,8 @@ export const MentalMathQuizScreen = () => {
                   isCorrect: false,
                 };
 
-                const newAnswers = [...answers, answer];
+                const newAnswers = [...answers.filter(a => a.questionId !== currentQuestion.id), answer];
+                answersRef.current = newAnswers;
                 setAnswers(newAnswers);
 
                 setQuestions((prev) => {

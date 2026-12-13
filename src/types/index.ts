@@ -13,6 +13,7 @@ export interface Question {
   choices?: Array<{ id: string; label: string }>;
   answer: string | number | Array<string>;
   explanation: string;
+  theme?: string | null;
   created_at: string;
   metadata?: {
     type: MentalMathType;

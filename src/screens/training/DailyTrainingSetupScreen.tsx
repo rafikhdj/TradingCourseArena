@@ -92,6 +92,7 @@ export const DailyTrainingSetupScreen = () => {
         const query = supabase
           .from('questions')
           .select('*')
+        .or('theme.is.null,theme.neq.audit:incomplete')
           .eq('topic', topic)
           .limit(500);
 

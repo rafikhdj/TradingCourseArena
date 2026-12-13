@@ -30,12 +30,12 @@ interface QuestionMeta {
 const createQuestion = (statement: string, answer: number | string, meta?: QuestionMeta): Question => ({
   id: `mental_math_${Date.now()}_${Math.random()}`,
   statement,
-  answer: typeof answer === 'number' ? answer : answer,
+  answer,
+  explanation: '',
+  created_at: new Date().toISOString(),
   type: 'numeric',
   topic: 'mental_math',
   difficulty: 3,
-  explanation: '',
-  created_at: new Date().toISOString(),
   metadata: meta ?? { type: 'integer', operator: 'multiplication', has_gap: false },
 });
 

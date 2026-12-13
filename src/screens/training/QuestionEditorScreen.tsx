@@ -16,6 +16,8 @@ import type { RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { TrainingStackParamList } from '../../navigation/types';
 import { Typography } from '../../components/Typography';
+import { RichContent } from '../../components/RichContent';
+import { useQueryClient } from '@tanstack/react-query';
 import { colors } from '../../theme/colors';
 import { supabase } from '../../services/supabaseClient';
 
@@ -53,6 +55,8 @@ export const QuestionEditorScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<RouteProps>();
   const { questionId } = route.params;
+  const queryClient = useQueryClient();
+  const [preview, setPreview] = useState(false);
 
   const [question, setQuestion] = useState<QuestionData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -125,7 +129,7 @@ export const QuestionEditorScreen = () => {
         answerToSave = freeAnswer.trim();
       }
 
-      const { error } = await supabase
+      const { data: saved, error } = await supabase
         .from('questions')
         .update({
           statement: statement.trim(),
@@ -134,9 +138,14 @@ export const QuestionEditorScreen = () => {
           difficulty,
           ...(choicesToSave !== null ? { choices: choicesToSave } : {}),
         })
-        .eq('id', questionId);
+        .eq('id', questionId)
+        .select('id')
+        .single();
 
       if (error) throw error;
+      if (!saved) throw new Error('La question n’a pas été modifiée. Vérifiez vos droits Supabase.');
+      await queryClient.invalidateQueries({ queryKey: ['allQuestions', question.topic] });
+      await queryClient.invalidateQueries({ queryKey: ['questions'] });
       navigation.goBack();
     } catch (err: any) {
       Alert.alert('Erreur', err?.message ?? 'Sauvegarde échouée.');
@@ -275,8 +284,9 @@ export const QuestionEditorScreen = () => {
                 RÉPONSE CORRECTE
               </Typography>
               <TextInput
-                style={styles.input}
+                style={[styles.input, question?.type === 'free_text' && styles.multilineInput]}
                 value={freeAnswer}
+                multiline={question?.type === 'free_text'}
                 onChangeText={setFreeAnswer}
                 placeholder={question?.type === 'numeric' ? "ex: 0.75 ou 3/4" : "Réponse..."}
                 placeholderTextColor={colors.textTertiary}
@@ -288,7 +298,7 @@ export const QuestionEditorScreen = () => {
           {/* Explanation */}
           <View style={styles.field}>
             <Typography variant="captionBold" color={colors.textSecondary} style={styles.label}>
-              EXPLICATION (optionnel)
+              CORRECTION DÉTAILLÉE
             </Typography>
             <TextInput
               style={[styles.input, styles.multilineInput]}
@@ -298,6 +308,13 @@ export const QuestionEditorScreen = () => {
               placeholder="Explication de la réponse..."
               placeholderTextColor={colors.textTertiary}
             />
+            <Typography variant="caption" color={colors.textSecondary}>
+              {'Utilisez ## pour un titre, **texte** pour du gras et une formule entre deux lignes $$, par exemple \\frac{1}{2}.'}
+            </Typography>
+            <TouchableOpacity onPress={() => setPreview(v => !v)}>
+              <Typography variant="bodyBold" color={colors.primary}>{preview ? 'Masquer l’aperçu' : 'Voir le rendu de la correction'}</Typography>
+            </TouchableOpacity>
+            {preview && <RichContent content={explanation || 'Aucune correction saisie.'} />}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

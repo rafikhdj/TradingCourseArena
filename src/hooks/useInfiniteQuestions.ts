@@ -156,6 +156,7 @@ const generateBatch = async (batchSize: number, seenIds: Set<string>): Promise<Q
       .from('questions')
       .select('*')
       .eq('topic', 'brainteaser')
+      .or('theme.is.null,theme.neq.audit:incomplete')
       .limit(500); // Fetch more questions to improve randomization
     
     if (brainData && brainData.length > 0) {

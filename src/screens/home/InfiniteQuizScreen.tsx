@@ -3,6 +3,7 @@ import { View, StyleSheet, ScrollView, TextInput, TouchableOpacity, KeyboardAvoi
 import * as Clipboard from 'expo-clipboard';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Card } from '../../components/Card';
+import { RichContent } from '../../components/RichContent';
 import { Typography } from '../../components/Typography';
 import { colors } from '../../theme/colors';
 import { Question } from '../../types';
@@ -511,9 +512,7 @@ export const InfiniteQuizScreen = () => {
                   Alert.alert('Copied!', 'Question copied to clipboard.');
                 }}
               >
-                <Typography variant="h3" color={colors.text} style={styles.questionText}>
-                  {currentQuestion.statement}
-                </Typography>
+                <RichContent content={currentQuestion.statement} />
               </TouchableOpacity>
             </Card>
             
@@ -525,8 +524,7 @@ export const InfiniteQuizScreen = () => {
                   <Typography variant="captionBold" color={colors.textTertiary} style={styles.answerLabel}>
                     Réponse correcte :
                   </Typography>
-                  <Typography variant="h3" color={colors.correct} style={styles.correctAnswer}>
-                    {(() => {
+                  <RichContent color={colors.correct} content={(() => {
                       const ans = currentQuestion.answer;
                       const rawId = Array.isArray(ans) ? String(ans[0]) : String(ans);
                       if (currentQuestion.type === 'mcq' && currentQuestion.choices?.length) {
@@ -534,12 +532,9 @@ export const InfiniteQuizScreen = () => {
                         return choice ? `${rawId.toUpperCase()}. ${choice.label}` : rawId;
                       }
                       return rawId;
-                    })()}
-                  </Typography>
+                    })()} />
                       {currentQuestion.explanation && (
-                    <Typography variant="body" color={colors.textSecondary} style={styles.explanation}>
-                      {currentQuestion.explanation}
-                    </Typography>
+                    <RichContent content={currentQuestion.explanation} />
                   )}
                   <TouchableOpacity
                     style={styles.chatgptButton}

@@ -6,6 +6,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { TrainingStackParamList } from '../../navigation/types';
 import { Button } from '../../components/Button';
+import { RichContent } from '../../components/RichContent';
 import { Typography } from '../../components/Typography';
 import { Card } from '../../components/Card';
 import { colors } from '../../theme/colors';
@@ -20,7 +21,7 @@ export const QuizScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<QuizRouteProp>();
   const { user } = useAuth();
-  const { questions: initialQuestions, config, isMentalMath = false } = route.params;
+  const { questions: initialQuestions, config, isMentalMath = false, workout } = route.params;
   
   const mentalMathConfig = isMentalMath ? (config as MentalMathConfig) : null;
 
@@ -388,6 +389,7 @@ export const QuizScreen = () => {
             config,
             timeSpent: totalTime,
             isMentalMath: false,
+            workout,
           });
         } else {
           setCurrentIndex(newIndex);
@@ -573,9 +575,7 @@ export const QuizScreen = () => {
           keyboardShouldPersistTaps="handled"
         >
           <Card style={styles.questionCard}>
-            <Typography variant="h3" style={styles.questionText}>
-              {currentQuestion.statement}
-            </Typography>
+            <RichContent content={currentQuestion.statement} />
           </Card>
 
           <View style={styles.answerSection}>

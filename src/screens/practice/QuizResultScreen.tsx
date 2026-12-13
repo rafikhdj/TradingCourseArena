@@ -1,3 +1,4 @@
+import { WorkoutCompletion } from './WorkoutCompletion';
 import React, { useEffect, useRef } from 'react';
 import { View, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -6,6 +7,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RouteProp } from '@react-navigation/native';
 import { TrainingStackParamList } from '../../navigation/types';
 import { Button } from '../../components/Button';
+import { RichContent } from '../../components/RichContent';
 import { Typography } from '../../components/Typography';
 import { Card } from '../../components/Card';
 import { colors } from '../../theme/colors';
@@ -23,7 +25,7 @@ type QuizResultRouteProp = RouteProp<TrainingStackParamList, 'QuizResult'>;
 export const QuizResultScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<QuizResultRouteProp>();
-  const { attempts, questions, config, timeSpent, isMentalMath = false } = route.params;
+  const { attempts, questions, config, timeSpent, isMentalMath = false, workout } = route.params;
   const { user } = useAuth();
   const submitAttempts = useSubmitAttempts();
   const queryClient = useReactQueryClient();
@@ -584,9 +586,7 @@ export const QuizResultScreen = () => {
                   </View>
                 </View>
 
-                <Typography variant="body" color={colors.textSecondary} style={styles.questionText}>
-                  {question.statement}
-                </Typography>
+                <RichContent content={question.statement} />
 
                 <View style={styles.answerSection}>
                   <View style={styles.answerRow}>
@@ -601,9 +601,7 @@ export const QuizResultScreen = () => {
                     <Typography variant="captionBold" color={colors.textTertiary}>
                       Correct Answer:
                     </Typography>
-                    <Typography variant="body" color={colors.correct} style={styles.answerText}>
-                      {resolveChoiceLabel(question, question.answer)}
-                    </Typography>
+                    <View style={{ flex: 1 }}><RichContent content={resolveChoiceLabel(question, question.answer)} color={colors.correct} /></View>
                   </View>
                 </View>
 
@@ -612,9 +610,7 @@ export const QuizResultScreen = () => {
                     <Typography variant="captionBold" color={colors.textTertiary}>
                       Explanation:
                     </Typography>
-                    <Typography variant="caption" color={colors.textSecondary}>
-                      {question.explanation}
-                    </Typography>
+                    <RichContent content={question.explanation} />
                   </View>
                 )}
               </Card>
@@ -624,6 +620,9 @@ export const QuizResultScreen = () => {
         )}
 
         <View style={styles.actions}>
+          {workout ? <WorkoutCompletion token={workout}
+            count={isMentalMath ? Number(attempts.some((a: QuizAnswer) => String(a.answer).trim() !== '')) : new Set(attempts.filter((a: QuizAnswer) => String(a.answer).trim() !== '').map((a: QuizAnswer) => a.questionId)).size}
+            onBack={() => navigation.popTo('Workouts')} /> : <>
           {isDaily ? (
             <>
               <Button
@@ -665,6 +664,7 @@ export const QuizResultScreen = () => {
               />
             </>
           )}
+          </>}
         </View>
       </ScrollView>
     </SafeAreaView>
