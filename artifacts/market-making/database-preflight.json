@@ -1,0 +1,18 @@
+{
+  "checked_at": "2026-12-17T21:20:16.075Z",
+  "applied": false,
+  "checks": [
+    {
+      "name": "scenario educational columns",
+      "status": 400,
+      "code": "42703",
+      "message": "column market_making_scenarios.hint does not exist"
+    },
+    {
+      "name": "per-user progress table",
+      "status": 404,
+      "code": "PGRST205",
+      "message": "Could not find the table 'public.market_making_progress' in the schema cache"
+    }
+  ]
+}

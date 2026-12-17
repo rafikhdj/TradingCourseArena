@@ -1,0 +1,10 @@
+{
+  "status": 404,
+  "range": null,
+  "rows": {
+    "code": "PGRST205",
+    "details": null,
+    "hint": null,
+    "message": "Could not find the table 'public.market_making_progress' in the schema cache"
+  }
+}

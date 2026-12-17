@@ -124,6 +124,12 @@ export interface MarketMakingScenario {
   unit: string;
   category: 'fact' | 'guesstimate';
   predefined_spread: number;
+  hint?: string | null;
+  explanation?: string | null;
+  difficulty?: number | null;
+  subject?: string | null;
+  source_url?: string | null;
+  reference_date?: string | null;
 }
 
 export type SpreadType = 'predefined' | '5' | '10' | '20';
