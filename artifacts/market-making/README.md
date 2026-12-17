@@ -15,16 +15,17 @@ The live read-only REST snapshot contained **12 scenarios: 8 Facts and 4 Guessti
 
 Existing rows, IDs, values and user data were deliberately preserved. These twelve rows remain playable and explicitly show that an educational explanation is unavailable; they have **not** been silently presented as newly verified or rewritten content.
 
-`database-preflight.json` records actual REST checks: educational columns are absent (42703) and the progress table is absent (PGRST205). No SQL/admin connector or database management credential is available. **Neither migration nor seed has been applied to the live Supabase project.** No production INSERT/UPDATE/DELETE was attempted.
+`database-preflight.json` records actual REST checks: educational columns are absent (42703) and the progress table is absent (PGRST205). No SQL/admin connector or database management credential is available. **No migration or seed has been applied to the live Supabase project.** No production INSERT/UPDATE/DELETE was attempted.
 
 Apply, in this order, in the project's Supabase SQL editor as the database owner:
 
 1. `supabase/20261217_market_making_improvements.sql`
 2. `supabase/20261217_market_making_catalog.sql`
+3. `supabase/20261217_market_making_estimation_hints.sql`
 
-Both files are transactional and rerunnable. The schema only adds nullable educational fields and new user-owned tables/functions. Stable UUIDs plus `ON CONFLICT(id) DO NOTHING` prevent duplicate seed insertion and preserve subsequent editorial changes. The seed contains no deletions or updates to existing scenarios. After installation, assuming the audited twelve remain, the server contains **212 scenarios: 108 Facts and 104 Guesstimates**.
+All three files are transactional and rerunnable. The schema only adds nullable educational fields and new user-owned tables/functions. Stable UUIDs plus `ON CONFLICT(id) DO NOTHING` prevent duplicate seed insertion and preserve subsequent editorial changes. The seed contains no deletions or updates to existing scenarios. After installation, assuming the audited twelve remain, the server contains **212 scenarios: 108 Facts and 104 Guesstimates**.
 
-The app also ships the 200 additions locally. With the audited server reachable, ID-based merging exposes the same 212 scenarios before installation. If the server is unreachable, the 200 integrated scenarios remain playable. Saving these new IDs requires **both** SQL files; the UI reports saving failures and offers retry. It never fabricates a persisted completion. No offline progress queue is implemented.
+The app also ships the 200 additions locally. With the audited server reachable, ID-based merging exposes the same 212 scenarios before installation. If the server is unreachable, the 200 integrated scenarios remain playable. Saving these new IDs requires the schema and catalog scripts; the UI reports saving failures and offers retry. It never fabricates a persisted completion. No offline progress queue is implemented.
 
 ## Catalog provenance and quality
 
@@ -32,7 +33,7 @@ The app also ships the 200 additions locally. With the audited server reachable,
 
 Facts link directly to primary references: US Census historical tables, NASA, NIST, RFC Editor, IFAB, NBA, World Athletics, building operators/CTBUH, BIS, US Currency Education, EIA, Airbus, Lufthansa and Eurostar. URLs and numerical benchmarks were checked while authoring. Dates identify the measurement/base period where specified; for stable definitions and operator descriptions the date is the verification date, not a newly measured statistic. The historical Census questions explicitly use the **Vintage 2021 release's April 2020 estimates-base column**, not current revised populations. NASA diameter questions use the published equatorial diameters, not remembered mean radii. All scaled units appear in the question.
 
-Fermi values are **authored model benchmarks**, not claimed observations or fabricated sourced statistics. Each has explicit numeric assumptions with dimensions, a worked equation, the raw result and a two-significant-digit settlement benchmark, plus a target-specific uncertainty discussion. Factor-of-two stress ranges are clearly not statistical confidence intervals. Fictional-city models, company capacity assumptions and the Amsterdam ownership model should be defended as estimates, not memorized as live data. Equations use native offline MathJax/SVG rendering and correctly typeset powers of ten. Hints contain reasoning directions and factor names, without the numerical assumptions or answer.
+Fermi values are **authored model benchmarks**, not claimed observations or fabricated sourced statistics. Each has explicit numeric assumptions with dimensions, a worked equation, the raw result and a two-significant-digit settlement benchmark, plus a target-specific uncertainty discussion. Factor-of-two stress ranges are clearly not statistical confidence intervals. Fictional-city models, company capacity assumptions and the Amsterdam ownership model should be defended as estimates, not memorized as live data. Equations use native offline MathJax/SVG rendering and correctly typeset powers of ten. Progressive estimation hints now provide concrete numeric inputs one at a time, followed by a method for building an interval without displaying the calculated answer. The Amsterdam example starts with a dated primary population reference (941,873 residents on January 1, 2026), distinguishes the model's rounded 900,000 assumption, then reveals illustrative ownership bounds and unit conversion. Known facts and exact conversions must not be varied as if they were uncertain assumptions.
 
 Subjects span demographics, geography, architecture, transportation, physics, astronomy, finance, commodities, energy, technology, sport, household objects, food, business and infrastructure. Fact questions are reference recall with scope/unit checks; guesstimates teach decomposition and sensitivity.
 
@@ -48,3 +49,11 @@ Run `npm run typecheck` and `npm test`. Tests execute the state machine, real Re
 Web and iOS Expo exports were successfully generated locally. Browser access returned “The browser access host is unavailable” and “Sky Computer Use native pipe startup failed”; no real screenshot or device layout verification could be captured. Component integration tests are not a substitute for an iPhone visual pass. These changes do not update a previously installed TestFlight binary; a new build is required.
 
 The feature branch is based on `codex/brainteaser-details-20261212` (5870bbb), which contains the earlier local work and the integrated Daily Workouts branch. The Market Making PR targets that parent branch so its diff stays limited to this request. Nothing is merged into main.
+
+## Progressive estimation help follow-up
+
+The full-width **Need help estimating?** control replaces the easily missed header link. It reveals the first hint on request, then **Next hint** reveals only one additional step. The scrollable panel shows one step at a time, offers Previous/Next navigation, retains its position when collapsed, stays within a bounded height, and never submits a quote, changes a round or samples a challenge.
+
+All 100 new guesstimates now have numeric input steps. The twelve audited legacy scenarios also have authored estimation scaffolds, clearly labeled as working models rather than verified current measurements. Facts in the new catalog retain their original scope/context hints. The game resolves help from server `hint_steps`, with integrated fallbacks for pre-migration server rows and the known legacy IDs. Custom server step arrays and independently edited text hints take precedence. Thus the hints are available in the updated app even before SQL installation. An already installed TestFlight binary still requires a new build to include the UI and local content.
+
+The additive hints upgrade backfills only missing/empty step arrays and preserves nonempty custom arrays. It changes no scenario ID, question or settlement value. For databases that already installed the previous schema/seed, applying just the third script upgrades existing rows. It is prepared and tested locally, **not applied to production**. Regenerate all catalog/hint artifacts with the Python generator.

@@ -21,6 +21,7 @@ import { RichContent } from "../../components/RichContent";
 import { useAuth } from "../../hooks/useAuth";
 import { useQueryClient } from "@tanstack/react-query";
 import { recordMarketCompletion } from "../../services/marketMakingProgress";
+import { marketHintSteps } from "../../services/marketMakingHints";
 import {
   initialMarketState,
   submitQuote,
@@ -83,6 +84,8 @@ export const MarketMakingGameScreen = () => {
   );
   const engine = useRef(initialMarketState());
   const [hintVisible, setHintVisible] = useState(false);
+  const [hintStep, setHintStep] = useState(0);
+  const hintSteps = marketHintSteps(scenario);
   const [completionStatus, setCompletionStatus] = useState<
     "saving" | "saved" | "error" | "guest"
   >("saving");
@@ -114,6 +117,10 @@ export const MarketMakingGameScreen = () => {
   const [showHistory, setShowHistory] = useState(false);
 
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  const hintScrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+  useEffect(() => {
+    hintScrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [hintStep, hintVisible]);
   const bidInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
@@ -761,27 +768,96 @@ export const MarketMakingGameScreen = () => {
               ← Back
             </Typography>
           </TouchableOpacity>
-          <Typography variant="captionBold" color={colors.textSecondary} style={{flex:1,textAlign:'center',marginHorizontal:10}} numberOfLines={2}>
+          <Typography
+            variant="captionBold"
+            color={colors.textSecondary}
+            style={{ flex: 1, textAlign: "center", marginHorizontal: 10 }}
+            numberOfLines={2}
+          >
             {scenario.title}
           </Typography>
-          {phase !== "GAME_OVER" && scenario.hint ? (
-            <TouchableOpacity
-              onPress={() => setHintVisible((v) => !v)}
-              accessibilityRole="button"
-              accessibilityState={{ expanded: hintVisible }}
-              accessibilityLabel="Toggle optional hint"
-            >
-              <Typography color={colors.primary}>
-                {hintVisible ? "Hide hint" : "Hint"}
-              </Typography>
-            </TouchableOpacity>
-          ) : (
-            <View style={{ width: 50 }} />
-          )}
+          <View style={{ width: 50 }} />
         </View>
-        {phase !== "GAME_OVER" && hintVisible && scenario.hint && (
-          <View style={{ padding: 12, backgroundColor: colors.surfaceLight }}>
-            <RichContent content={scenario.hint} />
+        {phase !== "GAME_OVER" && hintSteps.length > 0 && (
+          <TouchableOpacity
+            onPress={() => {
+              setHintVisible((v) => !v);
+              setHintStep((n) => Math.max(1, n));
+            }}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: hintVisible }}
+            accessibilityLabel="Toggle estimation help"
+            style={{
+              padding: 12,
+              marginHorizontal: 16,
+              marginTop: 8,
+              borderRadius: 10,
+              borderWidth: 1,
+              borderColor: colors.primary,
+              backgroundColor: colors.surfaceLight,
+            }}
+          >
+            <Typography variant="captionBold" color={colors.primary}>
+              {hintVisible
+                ? "Hide estimation help"
+                : `Need help estimating? · ${hintSteps.length} ${hintSteps.length === 1 ? "hint" : "hints"}`}
+            </Typography>
+          </TouchableOpacity>
+        )}
+        {phase !== "GAME_OVER" && hintVisible && hintSteps.length > 0 && (
+          <View
+            style={{
+              padding: 12,
+              marginHorizontal: 16,
+              backgroundColor: colors.surfaceLight,
+            }}
+          >
+            <ScrollView
+              ref={hintScrollRef}
+              style={{ maxHeight: 160 }}
+              nestedScrollEnabled
+              keyboardShouldPersistTaps="handled"
+              onContentSizeChange={() =>
+                hintScrollRef.current?.scrollTo({ y: 0, animated: false })
+              }
+            >
+              {hintSteps
+                .slice(Math.max(0, hintStep - 1), hintStep)
+                .map((hint) => (
+                  <View key={hintStep} style={{ marginBottom: 10 }}>
+                    <Typography variant="captionBold" color={colors.primary}>
+                      Hint {hintStep}/{hintSteps.length}
+                    </Typography>
+                    <RichContent content={hint} />
+                  </View>
+                ))}
+            </ScrollView>
+            {hintStep > 1 && (
+              <TouchableOpacity
+                onPress={() => setHintStep((n) => Math.max(1, n - 1))}
+                accessibilityRole="button"
+                accessibilityLabel="Previous estimation hint"
+                style={{ paddingVertical: 8 }}
+              >
+                <Typography variant="captionBold" color={colors.primary}>
+                  Previous hint
+                </Typography>
+              </TouchableOpacity>
+            )}
+            {hintStep < hintSteps.length && (
+              <TouchableOpacity
+                onPress={() =>
+                  setHintStep((n) => Math.min(n + 1, hintSteps.length))
+                }
+                accessibilityRole="button"
+                accessibilityLabel="Reveal next estimation hint"
+                style={{ paddingVertical: 12 }}
+              >
+                <Typography variant="captionBold" color={colors.primary}>
+                  Next hint ({hintStep + 1}/{hintSteps.length})
+                </Typography>
+              </TouchableOpacity>
+            )}
           </View>
         )}
 

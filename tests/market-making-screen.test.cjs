@@ -21,6 +21,15 @@ new Function(
   "exports",
   compile(path.resolve(__dirname, "../src/services/marketMakingModel.ts")),
 )(model);
+const hintApi = {};
+const hintFile = path.resolve(
+  __dirname,
+  "../src/services/marketMakingHints.ts",
+);
+new Function("require", "exports", compile(hintFile))(
+  require("node:module").createRequire(hintFile),
+  hintApi,
+);
 const colors = require("node:vm").runInNewContext("({})");
 const host = (name) =>
   React.forwardRef((props, ref) => {
@@ -61,7 +70,11 @@ const plain = (node) => {
   if (!node) return "";
   return (node.children || []).map(plain).join("");
 };
-async function harness({ user = "alice", fail = false } = {}) {
+async function harness({
+  user = "alice",
+  fail = false,
+  gameScenario = scenario,
+} = {}) {
   const records = [],
     invalidations = [],
     navigations = [];
@@ -76,7 +89,9 @@ async function harness({ user = "alice", fail = false } = {}) {
           navigate() {},
           goBack() {},
         }),
-        useRoute: () => ({ params: { scenario, spreadType: "20" } }),
+        useRoute: () => ({
+          params: { scenario: gameScenario, spreadType: "20" },
+        }),
       };
     if (name.endsWith("/Typography")) return { Typography: host("Text") };
     if (name.endsWith("/RichContent"))
@@ -97,6 +112,7 @@ async function harness({ user = "alice", fail = false } = {}) {
         },
       };
     if (name.endsWith("/marketMakingModel")) return model;
+    if (name.endsWith("/marketMakingHints")) return hintApi;
     if (name.endsWith("/colors")) return { colors };
     return require(name);
   };
@@ -118,18 +134,16 @@ async function harness({ user = "alice", fail = false } = {}) {
   });
   const text = () => plain(view.toJSON());
   const press = async (label) => {
-    const target = view.root
-      .findAllByType("TouchableOpacity")
-      .find(
-        (n) =>
-          plain(
-            n.toJSON?.() || {
-              children: n
-                .findAllByType("Text")
-                .map((t) => ({ children: t.children })),
-            },
-          ) === label || n.props.accessibilityLabel === label,
-      );
+    const target = view.root.findAllByType("TouchableOpacity").find(
+      (n) =>
+        plain(
+          n.toJSON?.() || {
+            children: n
+              .findAllByType("Text")
+              .map((t) => ({ children: t.children })),
+          },
+        ) === label || n.props.accessibilityLabel === label,
+    );
     assert.ok(target, "button " + label);
     await act(async () => {
       target.props.onPress();
@@ -169,9 +183,9 @@ test("screen manual hints, challenge revise/confirm, zero-trade finish, detailed
     assert.ok(!h.text().includes(scenario.hint));
     assert.ok(!h.text().includes("ASSUMPTION SECRET"));
     assert.equal(h.records.length, 0);
-    await h.press("Toggle optional hint");
+    await h.press("Toggle estimation help");
     assert.ok(h.text().includes(scenario.hint));
-    await h.press("Toggle optional hint");
+    await h.press("Toggle estimation help");
     await h.input("Market bid", "95");
     await h.input("Market ask", "105");
     Math.random = () => 0;
@@ -210,6 +224,68 @@ test("abandoning a screen never saves a completion", async () => {
   const h = await harness();
   await h.cleanup();
   assert.equal(h.records.length, 0);
+});
+
+test("Amsterdam progressively reveals population, ownership and interval method without a quote, answer or round change", async () => {
+  const amsterdam = require("../src/data/marketMakingCatalog.json").find(
+    (s) => s.title === "Amsterdam bicycle stock",
+  );
+  const h = await harness({ gameScenario: amsterdam });
+  try {
+    assert.ok(h.text().includes("Need help estimating?"));
+    assert.ok(!h.text().includes("941,873"));
+    await h.press("Toggle estimation help");
+    assert.ok(h.text().includes("941,873"));
+    assert.ok(h.text().includes("January 1, 2026"));
+    assert.ok(!h.text().includes("0.8 to 1.6"));
+    assert.ok(!h.text().includes("bicycles = residents"));
+    await h.press("Reveal next estimation hint");
+    assert.ok(h.text().includes("0.8 to 1.6"));
+    assert.ok(!h.text().includes("bicycles = residents"));
+    await h.press("Reveal next estimation hint");
+    assert.ok(h.text().includes("bicycles = residents"));
+    assert.ok(h.text().includes("divide each result by 1,000,000"));
+    assert.ok(!h.text().includes("Fair value:"));
+    assert.ok(!h.text().includes("1.1 million bicycles"));
+    assert.ok(h.text().includes("ROUND 1/5"));
+    assert.equal(h.records.length, 0);
+    assert.equal(
+      h.view.root
+        .findAllByType("TouchableOpacity")
+        .filter(
+          (n) => n.props.accessibilityLabel === "Reveal next estimation hint",
+        ).length,
+      0,
+    );
+    await h.press("Previous estimation hint");
+    assert.ok(h.text().includes("0.8 to 1.6"));
+    assert.ok(!h.text().includes("bicycles = residents"));
+    await h.press("Reveal next estimation hint");
+    await h.press("Toggle estimation help");
+    assert.ok(!h.text().includes("941,873"));
+    await h.press("Toggle estimation help");
+    assert.ok(h.text().includes("bicycles = residents"));
+  } finally {
+    await h.cleanup();
+  }
+});
+
+test("legacy server rows without educational columns still show estimation help", async () => {
+  const legacy =
+    require("../artifacts/market-making/market_making_scenarios-before.json")
+      .rows[0];
+  const h = await harness({ gameScenario: legacy });
+  try {
+    assert.ok(h.text().includes("Need help estimating?"));
+    await h.press("Toggle estimation help");
+    assert.ok(h.text().includes("antenna tip"));
+    assert.ok(!h.text().includes("80–110"));
+    await h.press("Reveal next estimation hint");
+    assert.ok(h.text().includes("80–110"));
+    assert.equal(h.records.length, 0);
+  } finally {
+    await h.cleanup();
+  }
 });
 test("screen confirms a challenged quote, executes Yours, and rejects the P&L regression example", async () => {
   const h = await harness({ user: null });

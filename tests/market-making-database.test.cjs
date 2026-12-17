@@ -44,6 +44,9 @@ test("real PostgreSQL migration/seed reruns preserve legacy data; RLS/RPC isolat
     for (let i = 0; i < 2; i++) {
       await db.exec(migration);
       await db.exec(seed);
+      await db.exec(
+        read("supabase/20261217_market_making_estimation_hints.sql"),
+      );
     }
     assert.equal(
       (
@@ -52,6 +55,14 @@ test("real PostgreSQL migration/seed reruns preserve legacy data; RLS/RPC isolat
         )
       ).rows[0].n,
       212,
+    );
+    assert.equal(
+      (
+        await db.query(
+          "SELECT count(*)::int AS n FROM public.market_making_scenarios WHERE cardinality(hint_steps)>=3",
+        )
+      ).rows[0].n,
+      112,
     );
     for (const r of old)
       assert.equal(

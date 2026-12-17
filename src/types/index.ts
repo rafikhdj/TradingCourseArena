@@ -125,6 +125,7 @@ export interface MarketMakingScenario {
   category: 'fact' | 'guesstimate';
   predefined_spread: number;
   hint?: string | null;
+  hint_steps?: string[] | null;
   explanation?: string | null;
   difficulty?: number | null;
   subject?: string | null;

@@ -2,6 +2,7 @@
 BEGIN;
 ALTER TABLE public.market_making_scenarios
  ADD COLUMN IF NOT EXISTS hint text,
+ ADD COLUMN IF NOT EXISTS hint_steps text[],
  ADD COLUMN IF NOT EXISTS explanation text,
  ADD COLUMN IF NOT EXISTS difficulty integer CHECK (difficulty BETWEEN 1 AND 5),
  ADD COLUMN IF NOT EXISTS subject text,
