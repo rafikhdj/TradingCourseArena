@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, StyleSheet, ScrollView, TouchableOpacity, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -20,20 +20,38 @@ export const PracticeSetupScreen = () => {
   const navigation = useNavigation<NavigationProp>();
   const route = useRoute<PracticeSetupRouteProp>();
   const initialTopic = route.params?.topic;
+  const workout = route.params?.workout;
+  const loadingWorkout = useRef(false);
+  const [workoutError, setWorkoutError] = useState<string>();
 
   const [topic, setTopic] = useState<Topic | undefined>(initialTopic);
   const [difficulty, setDifficulty] = useState<Difficulty>('easy'); // Changed to 'easy' to match questions with difficulty=1
-  const [numberOfQuestions, setNumberOfQuestions] = useState(10);
+  const [numberOfQuestions, setNumberOfQuestions] = useState(route.params?.numberOfQuestions ?? 10);
 
   // Mental Math specific state
   const [operations, setOperations] = useState<MentalMathOperation[]>(['addition', 'subtraction', 'multiplication', 'division']);
   const [durationSeconds, setDurationSeconds] = useState(120);
   const [addSubRange, setAddSubRange] = useState({ minA: 2, maxA: 100, minB: 2, maxB: 100 });
-  const [multDivRange, setMultDivRange] = useState({ minA: 2, maxA: 12, minB: 2, maxB: 100 });
+  const [multDivMode, setMultDivMode] = useState<'1x1' | '1x2' | '2x2'>('1x1');
+  const [multDivRange, setMultDivRange] = useState({ minA: 2, maxA: 12, minB: 2, maxB: 12 });
+
+  const multDivModes: { key: '1x1' | '1x2' | '2x2'; label: string; range: typeof multDivRange }[] = [
+    { key: '1x1', label: '1×1', range: { minA: 2, maxA: 12, minB: 2, maxB: 12 } },
+    { key: '1x2', label: '1×2', range: { minA: 2, maxA: 12, minB: 10, maxB: 99 } },
+    { key: '2x2', label: '2×2', range: { minA: 10, maxA: 99, minB: 10, maxB: 99 } },
+  ];
+
+  const handleMultDivMode = (mode: '1x1' | '1x2' | '2x2') => {
+    const found = multDivModes.find((m) => m.key === mode);
+    if (found) {
+      setMultDivMode(mode);
+      setMultDivRange(found.range);
+    }
+  };
 
   const { refetch, isFetching } = useQuestions({
     topic,
-    difficulty,
+    difficulty: workout ? undefined : difficulty,
     limit: numberOfQuestions,
     enabled: false,
   });
@@ -83,11 +101,16 @@ export const PracticeSetupScreen = () => {
       return;
     }
 
+    if (workout && loadingWorkout.current) return;
+    if (workout) loadingWorkout.current = true;
+    setWorkoutError(undefined);
     // Regular quiz flow
     try {
       const { data: questions, error } = await refetch();
+      if (workout && !navigation.isFocused()) return;
 
       if (error) {
+        if (workout) { setWorkoutError('Could not load questions. Please try again.'); return; }
         console.error('Error fetching questions:', error);
         Alert.alert(
           'Error',
@@ -97,6 +120,7 @@ export const PracticeSetupScreen = () => {
       }
 
       if (!questions || questions.length === 0) {
+        if (workout) { setWorkoutError('No questions are available for this exercise.'); return; }
         Alert.alert(
           'No Questions Found',
           `No questions found for ${topicLabels[topic]} with ${difficulty} difficulty. Please try a different difficulty or topic.`
@@ -104,7 +128,7 @@ export const PracticeSetupScreen = () => {
         return;
       }
 
-      navigation.navigate('Quiz', {
+      const params = {
         questions,
         config: {
           topic,
@@ -112,13 +136,22 @@ export const PracticeSetupScreen = () => {
           numberOfQuestions,
         },
         isMentalMath: false,
-      });
+        workout,
+      };
+      if (workout) navigation.replace('Quiz', params);
+      else navigation.navigate('Quiz', params);
     } catch (err) {
+      if (workout) {
+        if (navigation.isFocused()) setWorkoutError('Could not load questions. Please try again.');
+        return;
+      }
       console.error('Exception fetching questions:', err);
       Alert.alert(
         'Error',
         `An error occurred while loading questions: ${err instanceof Error ? err.message : 'Unknown error'}`
       );
+    } finally {
+      loadingWorkout.current = false;
     }
   };
 
@@ -134,6 +167,17 @@ export const PracticeSetupScreen = () => {
 
   const isMentalMath = topic === 'mental_math';
 
+  if (workout && topic) return (
+    <SafeAreaView style={styles.container}>
+      <ScrollView contentContainerStyle={[styles.content, {gap: 12}]}>
+        <Typography variant="h2">{topicLabels[topic]}</Typography>
+        <Typography variant="body">{numberOfQuestions} questions</Typography>
+        {!!workoutError && <Typography variant="body">{workoutError}</Typography>}
+        <Button title="Start Practice" onPress={handleStart} loading={isFetching} disabled={isFetching} />
+        <Button title="Back to workout" onPress={() => navigation.goBack()} variant="outline" />
+      </ScrollView>
+    </SafeAreaView>
+  );
   return (
     <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
@@ -208,19 +252,37 @@ export const PracticeSetupScreen = () => {
                 </View>
               </View>
 
-              {/* Ranges - simplified shared display */}
+              {/* Multiplication/Division mode */}
               <View style={styles.section}>
                 <Typography variant="h3" style={styles.sectionTitle}>
-                  Ranges
+                  Multiplication/Division
                 </Typography>
-                <View style={styles.rangeInfo}>
-                  <Typography variant="body" color={colors.textSecondary}>
-                    Addition/Subtraction: {addSubRange.minA}-{addSubRange.maxA} × {addSubRange.minB}-{addSubRange.maxB}
-                  </Typography>
-                  <Typography variant="body" color={colors.textSecondary}>
-                    Multiplication/Division: {multDivRange.minA}-{multDivRange.maxA} × {multDivRange.minB}-{multDivRange.maxB}
-                  </Typography>
+                <View style={styles.optionsRow}>
+                  {multDivModes.map((m) => (
+                    <TouchableOpacity
+                      key={m.key}
+                      style={[
+                        styles.option,
+                        styles.optionSmall,
+                        multDivMode === m.key && styles.optionSelected,
+                        { borderColor: multDivMode === m.key ? colors.primary : colors.border },
+                      ]}
+                      onPress={() => handleMultDivMode(m.key)}
+                    >
+                      <Typography
+                        variant="bodyBold"
+                        color={multDivMode === m.key ? colors.primary : colors.text}
+                      >
+                        {m.label}
+                      </Typography>
+                    </TouchableOpacity>
+                  ))}
                 </View>
+                <Typography variant="caption" color={colors.textSecondary} style={{ marginTop: 8 }}>
+                  {multDivMode === '1x1' && '2–12 × 2–12'}
+                  {multDivMode === '1x2' && '2–12 × 10–99'}
+                  {multDivMode === '2x2' && '10–99 × 10–99'}
+                </Typography>
               </View>
 
               {/* Duration */}
@@ -389,12 +451,6 @@ const styles = StyleSheet.create({
   },
   optionSelected: {
     backgroundColor: colors.surface,
-  },
-  rangeInfo: {
-    gap: 8,
-    backgroundColor: colors.surfaceLight,
-    borderRadius: 12,
-    padding: 16,
   },
   startButton: {
     marginTop: 8,

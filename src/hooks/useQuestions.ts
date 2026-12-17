@@ -16,7 +16,8 @@ export const useQuestions = ({ topic, difficulty, limit = 10, enabled = true }: 
     queryFn: async () => {
       let query = supabase
         .from('questions')
-        .select('*');
+        .select('*')
+        .or('theme.is.null,theme.neq.audit:incomplete');
 
       if (topic) {
         query = query.eq('topic', topic);

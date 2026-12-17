@@ -63,6 +63,33 @@ export const MentalMathModeScreen = () => {
             </Typography>
           </Card>
         </TouchableOpacity>
+
+        {/* Weak spots row */}
+        <View style={styles.analysiRow}>
+          <TouchableOpacity
+            style={[styles.analysisCard, { borderColor: '#EF4444' + '60' }]}
+            onPress={() => navigation.navigate('WeakSpots')}
+            activeOpacity={0.8}
+          >
+            <Typography variant="h2">🎯</Typography>
+            <Typography variant="bodyBold" color={colors.text}>Points Faibles</Typography>
+            <Typography variant="caption" color={colors.textSecondary} style={{ textAlign: 'center' }}>
+              Drill ciblé sur tes calculs les plus lents
+            </Typography>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[styles.analysisCard, { borderColor: colors.primary + '60' }]}
+            onPress={() => navigation.navigate('MentalMathHeatmap')}
+            activeOpacity={0.8}
+          >
+            <Typography variant="h2">🌡</Typography>
+            <Typography variant="bodyBold" color={colors.text}>Heatmap</Typography>
+            <Typography variant="caption" color={colors.textSecondary} style={{ textAlign: 'center' }}>
+              Carte de chaleur par paire de multiplication
+            </Typography>
+          </TouchableOpacity>
+        </View>
       </View>
     </SafeAreaView>
   );
@@ -99,5 +126,18 @@ const styles = StyleSheet.create({
   modeDescription: {
     textAlign: 'center',
     marginTop: 4,
+  },
+  analysiRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  analysisCard: {
+    flex: 1,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1.5,
   },
 });

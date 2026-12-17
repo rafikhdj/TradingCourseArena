@@ -13,6 +13,7 @@ export interface Question {
   choices?: Array<{ id: string; label: string }>;
   answer: string | number | Array<string>;
   explanation: string;
+  theme?: string | null;
   created_at: string;
   metadata?: {
     type: MentalMathType;
@@ -85,6 +86,7 @@ export interface MentalMathAttempt {
   type: MentalMathType;
   operator: MentalMathOperation;
   has_gap: boolean;
+  mult_size?: '1x1' | '1x2' | '2x2' | null;
   time_ms: number;
   is_correct: boolean;
 }
@@ -93,11 +95,13 @@ export interface MentalMathStatRow {
   type: MentalMathType;
   operator: MentalMathOperation;
   has_gap: boolean;
-  user_avg_time: number;            // in seconds
-  user_avg_correct_pct: number;     // 0-100
-  platform_avg_time: number;        // in seconds
-  platform_avg_correct_pct: number; // 0-100
-  user_percent_rank: number;        // 0-100
+  mult_size?: string | null;
+  user_avg_time: number;
+  user_avg_correct_pct: number;
+  platform_avg_time: number;
+  platform_avg_correct_pct: number;
+  user_percent_rank: number;
+  attempt_count?: number;
 }
 
 export interface MentalMathSession {
@@ -120,6 +124,13 @@ export interface MarketMakingScenario {
   unit: string;
   category: 'fact' | 'guesstimate';
   predefined_spread: number;
+  hint?: string | null;
+  hint_steps?: string[] | null;
+  explanation?: string | null;
+  difficulty?: number | null;
+  subject?: string | null;
+  source_url?: string | null;
+  reference_date?: string | null;
 }
 
 export type SpreadType = 'predefined' | '5' | '10' | '20';
@@ -145,4 +156,5 @@ export interface GameMessage {
   type: 'system' | 'trader' | 'user_market' | 'result' | 'info';
   text: string;
   highlight?: 'correct' | 'incorrect' | 'warning';
+  round?: number;
 }

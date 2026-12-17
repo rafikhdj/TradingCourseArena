@@ -1,0 +1,110 @@
+[
+  {
+    "id": "08efde37-b540-44c4-a3d8-23dcb3ef434e",
+    "title": "Eiffel Tower",
+    "hint_steps": [
+      "Choose the boundary first: the question includes the antenna tip, not only the highest visitor platform. Think of a structure taller than an ordinary high-rise.",
+      "For a rough scale model, imagine 80–110 equivalent floors at 3–4 meters each. These are comparison assumptions, not an actual floor count of the tower.",
+      "Multiply your low/high comparison cases in meters, then allow for the unusual tower shape and antenna. Choose your center and fit the quote to the allowed spread; do not confuse the whole uncertainty range with the bid–ask width."
+    ]
+  },
+  {
+    "id": "202e1ddd-0119-4f3f-8a29-9c96687378aa",
+    "title": "Golden Gate Bridge",
+    "hint_steps": [
+      "The target is the entire bridge length, including approach spans. The main suspended span alone is insufficient.",
+      "Try a working range of 1–1.5 kilometers for the main span and 0.5–1 kilometer of additional bridge on each side. These are rough estimation inputs, not surveyed dimensions.",
+      "Add main span plus both approaches, using consistent low/high cases. Convert kilometers to meters by multiplying by 1,000 before entering your market."
+    ]
+  },
+  {
+    "id": "97a185e7-8831-47e9-b640-d8cbeda49d5c",
+    "title": "Great Pyramid of Giza",
+    "hint_steps": [
+      "Estimate the original height, including the missing summit. Model a vertical cross-section as an isosceles triangle.",
+      "Use a roughly 230-meter base as a working scale and try a face-slope angle of 50–55 degrees to the horizontal. These rounded geometry inputs are estimation aids.",
+      "Height = half the base × tan(slope angle). Evaluate low/high angle cases in degree mode. Keep height distinct from the sloping face length and the base perimeter."
+    ]
+  },
+  {
+    "id": "255e9b17-7d48-4ac6-bffc-9de9ef585afa",
+    "title": "Lake Baikal",
+    "hint_steps": [
+      "This asks for maximum depth below the water surface, not average depth or lake-surface altitude. A deep rift lake can exceed ordinary mountain-lake depths.",
+      "For an order-of-magnitude bracket, compare a kilometer-scale vertical drop with a shallow lake measured in tens of meters. Explore roughly 1–2 kilometers as a working interval, not a claimed survey result.",
+      "Convert your candidate depths into meters. The deepest point should exceed the average; avoid inferring maximum depth by dividing lake volume by area, which only gives a mean."
+    ]
+  },
+  {
+    "id": "31e5b8be-30a2-4c3c-b1a8-3fc65978c54e",
+    "title": "Trans-Siberian Railway",
+    "hint_steps": [
+      "Think of the Moscow–Vladivostok rail route. The route crosses much of Eurasia; straight-line distance is shorter than rail distance.",
+      "As a mental model, start with a 6,000–7,000-kilometer straight-line scale and try a route multiplier around 1.3–1.5. These are rough inputs, not a route survey.",
+      "Multiply distance by the route multiplier to build low/high rail-distance cases. Quote in kilometers and explain why terrain and intermediate cities make the railway longer than the direct path."
+    ]
+  },
+  {
+    "id": "8659e11a-01b8-4674-ab88-44451db78b10",
+    "title": "Mount Everest",
+    "hint_steps": [
+      "The question means summit elevation above sea level, not the climb from base camp. Think of the tallest Himalayan peaks on a kilometer scale.",
+      "Use an 8–9-kilometer summit-elevation bracket as an initial comparison range. It is an order-of-magnitude aid, not the precise elevation of Everest.",
+      "Convert kilometers to meters and narrow your market around your own central estimate. Snow-covered summit height, bare-rock height and vertical datum can affect precise published numbers."
+    ]
+  },
+  {
+    "id": "7cc038b3-3cfd-4b9b-ac3f-72af74d91b87",
+    "title": "Amazon River",
+    "hint_steps": [
+      "Separate river-path length from the direct source-to-mouth distance. Headwater choice and mapping conventions make published river lengths differ.",
+      "For a rough model, use a 4,000–5,000-kilometer continental crossing and a sinuosity multiplier of about 1.3–1.6. These are explicit modeling assumptions.",
+      "Multiply the direct-distance cases by the path multiplier. Quote in kilometers. Treat the result as approximate; this legacy question does not identify a unique source or headwater definition."
+    ]
+  },
+  {
+    "id": "5c006f43-e5cd-433c-a332-393ebb8f7f93",
+    "title": "Fort Knox Gold",
+    "hint_steps": [
+      "You need stored mass, not the monetary value of the reserves or the mass of all gold held by the United States. The legacy question does not specify an inventory date.",
+      "For a scale model, imagine 350,000–400,000 large bars, each around 11–13 kilograms. These are hypothetical inventory inputs, not a verified current bar count.",
+      "Multiply bars by kilograms per bar, then divide by 1,000 to obtain metric tonnes. An estimate from bar count and mass is independent of the gold price; a dated Treasury inventory would be needed for a verified current answer."
+    ]
+  },
+  {
+    "id": "75483bcb-e4ef-4159-bd21-4a19e76269b6",
+    "title": "Louvre Visitors",
+    "hint_steps": [
+      "The target is annual admissions in 2019, not unique individuals or today's attendance. Build a model from open days and average daily admissions.",
+      "Try around 300–320 open days and 25,000–35,000 admissions per open day as working assumptions. These are not claimed daily attendance records.",
+      "Multiply days by admissions per day, then divide by 1,000,000 because the quote is in millions. Weekends and tourism peaks vary, so use an annual-average daily rate rather than a single peak day."
+    ]
+  },
+  {
+    "id": "b391e624-1376-497f-aee2-b4675d9794da",
+    "title": "Las Vegas High Roller",
+    "hint_steps": [
+      "Distinguish total height from wheel diameter. Total height includes the clearance between the ground and the bottom of the wheel.",
+      "As a rough design model, try a 140–160-meter wheel diameter plus around 10–20 meters of clearance. These are illustrative inputs, not the operator's engineering dimensions.",
+      "Add diameter and clearance to form low/high height estimates. Do not add a radius to clearance: that would locate the wheel center rather than its highest point."
+    ]
+  },
+  {
+    "id": "c52c29c5-95e0-4382-96b4-6ef7b5ff0b41",
+    "title": "Ostrich Speed",
+    "hint_steps": [
+      "Distinguish peak running speed from a sustainable pace. Model speed as distance covered per stride multiplied by stride frequency.",
+      "Try a full running stride of 4–5 meters and about 3.5–4 full strides per second as rough modeling assumptions. Keep full strides distinct from individual foot contacts.",
+      "Multiply meters per stride by strides per second to obtain m/s. Multiply by 3.6 to convert into km/h. The bounds are a scale check, not a measured biomechanical dataset."
+    ]
+  },
+  {
+    "id": "4257b03d-ec8f-48fd-9b8a-4c0b8439c4ce",
+    "title": "Coffee Production",
+    "hint_steps": [
+      "Estimate annual Brazilian production from harvested area and yield. The legacy question lacks a crop year, so do not treat its settlement value as a current production statistic.",
+      "For a training model, try around 2 million harvested hectares and a yield of 25–35 sixty-kilogram bags per hectare. These are deliberately rounded assumptions, not a crop survey.",
+      "Multiply hectares by bags per hectare, then divide by 1,000,000 to quote in millions of 60 kg bags. If starting with tonnes, first convert tonnes into kilograms and divide by 60; crop years and yields fluctuate."
+    ]
+  }
+]

@@ -1,267 +1,312 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, TouchableOpacity, ActivityIndicator } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { TrainingStackParamList } from '../../navigation/types';
-import { Typography } from '../../components/Typography';
-import { Card } from '../../components/Card';
-import { colors } from '../../theme/colors';
-import { SpreadType, MarketMakingScenario } from '../../types';
-import { useMarketMakingScenarios } from '../../hooks/useMarketMakingScenarios';
-
-type NavigationProp = NativeStackNavigationProp<TrainingStackParamList, 'MarketMakingSetup'>;
-
-type QuestionCategory = 'all' | 'fact' | 'guesstimate';
-
+import React, { useState } from "react";
+import {
+  View,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  TextInput,
+  Switch,
+  Alert,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  useNavigation,
+  useRoute,
+  type RouteProp,
+} from "@react-navigation/native";
+import { type NativeStackNavigationProp } from "@react-navigation/native-stack";
+import { type TrainingStackParamList } from "../../navigation/types";
+import { Typography } from "../../components/Typography";
+import { colors } from "../../theme/colors";
+import { type SpreadType, type MarketMakingScenario } from "../../types";
+import { useMarketMakingScenarios } from "../../hooks/useMarketMakingScenarios";
+import { useMarketMakingProgress } from "../../hooks/useMarketMakingProgress";
+import {
+  chooseScenario,
+  filterScenarios,
+  type ScenarioFilter,
+} from "../../services/marketMakingModel";
+import { useAuth } from "../../hooks/useAuth";
 export const MarketMakingSetupScreen = () => {
-  const navigation = useNavigation<NavigationProp>();
-  const [spreadType, setSpreadType] = useState<SpreadType>('20');
-  const [questionCategory, setQuestionCategory] = useState<QuestionCategory>('all');
-
-  const categoryFilter = questionCategory === 'all' ? undefined : questionCategory;
-  const { scenarios, loading } = useMarketMakingScenarios(categoryFilter);
-
-  const handleSelectScenario = (scenario: MarketMakingScenario) => {
-    navigation.navigate('MarketMakingGame', {
-      scenario,
-      spreadType,
-    });
+  const navigation =
+    useNavigation<
+      NativeStackNavigationProp<TrainingStackParamList, "MarketMakingSetup">
+    >();
+  const { params } =
+    useRoute<RouteProp<TrainingStackParamList, "MarketMakingSetup">>();
+  const { user } = useAuth();
+  const { scenarios, loading, error } = useMarketMakingScenarios();
+  const {
+    progress,
+    mark,
+    error: progressError,
+    isLoading: progressLoading,
+  } = useMarketMakingProgress();
+  const [spreadType, setSpread] = useState<SpreadType>("20");
+  const [category, setCategory] = useState("all");
+  const [status, setStatus] = useState<ScenarioFilter>("all");
+  const [search, setSearch] = useState("");
+  const [prefer, setPrefer] = useState(true);
+  const visible = filterScenarios(
+    scenarios,
+    progress,
+    category,
+    status,
+    search,
+  );
+  const done = (kind: string) =>
+    scenarios.filter(
+      (s) =>
+        (kind === "all" || s.category === kind) && progress[s.id]?.completed,
+    ).length;
+  const total = (kind: string) =>
+    scenarios.filter((s) => kind === "all" || s.category === kind).length;
+  const launch = (scenario: MarketMakingScenario) => {
+    const game = { scenario, spreadType, workout: params?.workout };
+    if (params?.workout) navigation.replace("MarketMakingGame", game);
+    else navigation.navigate("MarketMakingGame", game);
   };
-
-  const spreadOptions: { label: string; value: SpreadType }[] = [
-    { label: 'Predefined', value: 'predefined' },
-    { label: '5%', value: '5' },
-    { label: '10%', value: '10' },
-    { label: '20%', value: '20' },
-  ];
-
-  const categoryOptions: { label: string; value: QuestionCategory }[] = [
-    { label: 'All', value: 'all' },
-    { label: 'Fact', value: 'fact' },
-    { label: 'Guesstimate', value: 'guesstimate' },
-  ];
-
+  const toggle = (s: MarketMakingScenario) =>
+    mark.mutate(
+      { id: s.id, completed: !progress[s.id]?.completed },
+      {
+        onError: () =>
+          Alert.alert(
+            "Progress not saved",
+            "Check your connection and that the Market Making database migration has been applied.",
+          ),
+      },
+    );
+  const chips = (
+    options: { value: string; label: string }[],
+    selected: string,
+    set: (v: any) => void,
+  ) => (
+    <View style={styles.row}>
+      {options.map((o) => (
+        <TouchableOpacity
+          key={o.value}
+          accessibilityRole="button"
+          accessibilityState={{ selected: selected === o.value }}
+          onPress={() => set(o.value)}
+          style={[styles.chip, selected === o.value && styles.selected]}
+        >
+          <Typography
+            variant="captionBold"
+            color={selected === o.value ? colors.background : colors.text}
+          >
+            {o.label}
+          </Typography>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+  const busy = loading || progressLoading;
   return (
-    <SafeAreaView style={styles.container} edges={['top', 'bottom']}>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Typography variant="bodyBold" color={colors.primary}>← Back</Typography>
-          </TouchableOpacity>
-          <Typography variant="h2" color={colors.primary} style={styles.title}>
-            Market Making
-          </Typography>
-          <Typography variant="body" color={colors.textSecondary} style={styles.subtitle}>
-            Make markets on facts and guesstimates. Manage your position and PnL.
-          </Typography>
-        </View>
-
-        {/* Instructions */}
-        <Card style={styles.instructionsCard}>
-          <Typography variant="captionBold" color={colors.textTertiary} style={styles.sectionLabel}>
-            HOW TO PLAY
-          </Typography>
-          <View style={styles.instructionsList}>
-            <InstructionItem number={1} text="Give a 95% confidence interval" />
-            <InstructionItem number={2} text="The trader will buy or sell at your price" />
-            <InstructionItem number={3} text="Tighten your market each round" />
-            <InstructionItem number={4} text="Track your position and calculate PnL" />
-          </View>
-        </Card>
-
-        {/* Spread Type */}
-        <View style={styles.settingSection}>
-          <Typography variant="bodyBold" color={colors.text} style={styles.settingTitle}>
-            Spread Type
-          </Typography>
-          <View style={styles.optionsRow}>
-            {spreadOptions.map((option) => (
-              <TouchableOpacity
-                key={option.value}
-                style={[
-                  styles.optionChip,
-                  spreadType === option.value && styles.optionChipSelected,
-                ]}
-                onPress={() => setSpreadType(option.value)}
-              >
-                <Typography
-                  variant="captionBold"
-                  color={spreadType === option.value ? colors.background : colors.text}
-                >
-                  {option.label}
-                </Typography>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* Question Type */}
-        <View style={styles.settingSection}>
-          <Typography variant="bodyBold" color={colors.text} style={styles.settingTitle}>
-            Question Type
-          </Typography>
-          <View style={styles.optionsRow}>
-            {categoryOptions.map((option) => (
-              <TouchableOpacity
-                key={option.value}
-                style={[
-                  styles.optionChip,
-                  questionCategory === option.value && styles.optionChipSelected,
-                ]}
-                onPress={() => setQuestionCategory(option.value)}
-              >
-                <Typography
-                  variant="captionBold"
-                  color={questionCategory === option.value ? colors.background : colors.text}
-                >
-                  {option.label}
-                </Typography>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        {/* Scenarios */}
-        <View style={styles.scenariosSection}>
-          <Typography variant="bodyBold" color={colors.text} style={styles.settingTitle}>
-            Choose a scenario
-          </Typography>
-          {loading ? (
-            <ActivityIndicator color={colors.primary} style={{ marginTop: 20 }} />
-          ) : (
-            <View style={styles.scenariosList}>
-              {scenarios.map((scenario) => (
-                <TouchableOpacity
-                  key={scenario.id}
-                  style={styles.scenarioCard}
-                  onPress={() => handleSelectScenario(scenario)}
-                  activeOpacity={0.7}
-                >
-                  <View style={styles.scenarioInfo}>
-                    <Typography variant="bodyBold" color={colors.text}>
-                      {scenario.title}
-                    </Typography>
-                    <Typography variant="caption" color={colors.textTertiary}>
-                      {scenario.category === 'fact' ? '📊 Fact' : '🎯 Guesstimate'}
-                    </Typography>
-                  </View>
-                  <Typography variant="bodyBold" color={colors.primary}>→</Typography>
-                </TouchableOpacity>
-              ))}
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      <FlatList
+        data={visible}
+        keyExtractor={(s) => s.id}
+        initialNumToRender={12}
+        maxToRenderPerBatch={12}
+        windowSize={7}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={styles.list}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            <TouchableOpacity onPress={() => navigation.goBack()}>
+              <Typography color={colors.primary}>← Back</Typography>
+            </TouchableOpacity>
+            <Typography variant="h2" color={colors.primary}>
+              Market Making
+            </Typography>
+            <Typography color={colors.textSecondary}>
+              Quote a market, track your position, then calculate P&L. Up to
+              five rounds.
+            </Typography>
+            <Typography variant="caption" color={colors.textSecondary}>
+              Yours: you buy at your bid. Mine: you sell at your ask. A market
+              containing fair value ends trading.
+            </Typography>
+            {user && !progressError && (
+              <Typography variant="caption" color={colors.correct}>
+                Facts: {done("fact")}/{total("fact")} · Guesstimates:{" "}
+                {done("guesstimate")}/{total("guesstimate")} · Overall:{" "}
+                {done("all")}/{scenarios.length}
+              </Typography>
+            )}
+            {!!progressError && (
+              <Typography variant="caption" color={colors.warning}>
+                Progress is unavailable. You can play; saving requires the
+                database migration and a connection.
+              </Typography>
+            )}
+            {!user && (
+              <Typography variant="caption" color={colors.textSecondary}>
+                Sign in to track completed scenarios.
+              </Typography>
+            )}
+            {!!error && (
+              <Typography variant="caption" color={colors.warning}>
+                {error}
+              </Typography>
+            )}
+            <Typography variant="bodyBold">Maximum spread</Typography>
+            {chips(
+              [
+                { value: "predefined", label: "Predefined" },
+                ...["5", "10", "20"].map((v) => ({ value: v, label: v + "%" })),
+              ],
+              spreadType,
+              setSpread,
+            )}
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              accessibilityLabel="Search scenarios"
+              placeholder="Search scenarios…"
+              placeholderTextColor={colors.textTertiary}
+              style={styles.search}
+            />
+            {chips(
+              [
+                { value: "all", label: "All types" },
+                { value: "fact", label: "Fact" },
+                { value: "guesstimate", label: "Guesstimate" },
+              ],
+              category,
+              setCategory,
+            )}
+            {chips(
+              [
+                { value: "all", label: "All scenarios" },
+                { value: "not_played", label: "Not played" },
+                { value: "played", label: "Already played" },
+              ],
+              status,
+              setStatus,
+            )}
+            <View style={styles.row}>
+              <Switch
+                value={prefer}
+                onValueChange={setPrefer}
+                accessibilityLabel="Prioritize unplayed scenarios"
+              />
+              <Typography variant="caption">
+                Prioritize unplayed in random selection
+              </Typography>
             </View>
-          )}
-        </View>
-      </ScrollView>
+            <TouchableOpacity
+              disabled={busy || visible.length === 0}
+              style={[
+                styles.random,
+                (busy || !visible.length) && { opacity: 0.5 },
+              ]}
+              onPress={() => {
+                const s = chooseScenario(visible, progress, prefer);
+                if (s) launch(s);
+              }}
+            >
+              <Typography variant="bodyBold" color={colors.background}>
+                Play random scenario
+              </Typography>
+            </TouchableOpacity>
+            <Typography variant="caption" color={colors.textTertiary}>
+              {visible.length} scenarios match your filters
+            </Typography>
+          </View>
+        }
+        ListEmptyComponent={
+          busy ? (
+            <ActivityIndicator color={colors.primary} />
+          ) : (
+            <Typography color={colors.textSecondary}>
+              No scenarios match these filters.
+            </Typography>
+          )
+        }
+        renderItem={({ item: s }) => {
+          const p = progress[s.id];
+          return (
+            <View style={styles.card}>
+              <TouchableOpacity
+                style={{ flex: 1, gap: 5 }}
+                onPress={() => launch(s)}
+                accessibilityLabel={`Play ${s.title}`}
+              >
+                <Typography variant="bodyBold">{s.title}</Typography>
+                <Typography variant="caption" color={colors.textTertiary}>
+                  {s.category === "fact" ? "Fact" : "Guesstimate"}
+                  {s.subject ? ` · ${s.subject}` : ""}
+                  {s.difficulty ? ` · Level ${s.difficulty}` : ""}
+                </Typography>
+                {!!p?.attempts && (
+                  <Typography variant="caption" color={colors.textSecondary}>
+                    {p.attempts} attempts
+                    {p.last_completed_at
+                      ? ` · Last: ${new Date(p.last_completed_at).toLocaleDateString("en-GB")}`
+                      : ""}
+                  </Typography>
+                )}
+              </TouchableOpacity>
+              <TouchableOpacity
+                disabled={!user || mark.isPending || !!progressError}
+                onPress={() => toggle(s)}
+                style={styles.mark}
+                accessibilityLabel={`${p?.completed ? "Mark not completed" : "Mark completed"}: ${s.title}`}
+              >
+                <Typography
+                  variant="caption"
+                  color={p?.completed ? colors.correct : colors.textTertiary}
+                >
+                  {p?.completed ? "✓ Completed" : "○ Not played"}
+                </Typography>
+              </TouchableOpacity>
+            </View>
+          );
+        }}
+      />
     </SafeAreaView>
   );
 };
-
-// Small instruction item component
-const InstructionItem = ({ number, text }: { number: number; text: string }) => (
-  <View style={styles.instructionItem}>
-    <View style={styles.instructionNumber}>
-      <Typography variant="captionBold" color={colors.background}>
-        {number}
-      </Typography>
-    </View>
-    <Typography variant="caption" color={colors.textSecondary} style={styles.instructionText}>
-      {text}
-    </Typography>
-  </View>
-);
-
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: colors.background,
-  },
-  content: {
-    padding: 20,
-    paddingBottom: 40,
-  },
-  header: {
-    marginBottom: 20,
-  },
-  backButton: {
-    marginBottom: 16,
-  },
-  title: {
-    marginBottom: 8,
-  },
-  subtitle: {
-    lineHeight: 22,
-  },
-  instructionsCard: {
-    padding: 16,
-    marginBottom: 24,
-  },
-  sectionLabel: {
-    textTransform: 'uppercase',
-    letterSpacing: 1,
-    marginBottom: 12,
-  },
-  instructionsList: {
-    gap: 10,
-  },
-  instructionItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  instructionNumber: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  instructionText: {
-    flex: 1,
-  },
-  settingSection: {
-    marginBottom: 24,
-  },
-  settingTitle: {
-    marginBottom: 12,
-  },
-  optionsRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  optionChip: {
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
-    borderWidth: 2,
+  container: { flex: 1, backgroundColor: colors.background },
+  list: { padding: 16, paddingBottom: 40, gap: 8 },
+  header: { gap: 14, marginBottom: 12 },
+  row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 18,
+    borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surfaceLight,
   },
-  optionChipSelected: {
+  selected: { backgroundColor: colors.primary, borderColor: colors.primary },
+  search: {
+    padding: 12,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    color: colors.text,
+    fontSize: 16,
+  },
+  random: {
     backgroundColor: colors.primary,
-    borderColor: colors.primary,
+    padding: 14,
+    borderRadius: 12,
+    alignItems: "center",
   },
-  scenariosSection: {
-    marginBottom: 20,
-  },
-  scenariosList: {
+  card: {
+    flexDirection: "row",
+    alignItems: "center",
     gap: 8,
-  },
-  scenarioCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: colors.surfaceLight,
-    padding: 16,
+    padding: 14,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: colors.border,
+    backgroundColor: colors.surfaceLight,
   },
-  scenarioInfo: {
-    flex: 1,
-    gap: 4,
-  },
+  mark: { paddingVertical: 12, paddingHorizontal: 4 },
 });
