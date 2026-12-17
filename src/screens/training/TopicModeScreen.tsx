@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, TouchableOpacity, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -55,7 +55,7 @@ export const TopicModeScreen = () => {
         </Typography>
       </View>
 
-      <View style={styles.content}>
+      <ScrollView contentContainerStyle={styles.content}>
         {/* Entraînement */}
         <TouchableOpacity
           onPress={() => navigation.navigate('PracticeSetup', { topic: topic as Topic })}
@@ -93,7 +93,13 @@ export const TopicModeScreen = () => {
             </Typography>
           </Card>
         </TouchableOpacity>
-      </View>
+        <TouchableOpacity onPress={() => navigation.navigate('StudySheets', { topic })} activeOpacity={0.8}>
+          <Card style={styles.modeCard}>
+            <Typography variant="h3">Fiches</Typography>
+            <Typography variant="body" color={colors.textSecondary} style={styles.modeDescription}>Retrouvez les séries à mémoriser, les distributions et les méthodes de l’appendice, avec formules et exemples.</Typography>
+          </Card>
+        </TouchableOpacity>
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -114,7 +120,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   content: {
-    flex: 1,
+    flexGrow: 1,
     padding: 24,
     gap: 20,
   },

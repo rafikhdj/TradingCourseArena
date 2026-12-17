@@ -57,6 +57,7 @@ export type TrainingStackParamList = {
   TopicMode: { topic: Topic };
   // Question Bank (Cours)
   QuestionBank: { topic: Topic };
+  StudySheets: { topic: Topic };
   // Task Library
   TaskLibrary: undefined;
   // Question Editor

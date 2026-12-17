@@ -1,0 +1,22 @@
+// Faithful offline page renders of the user-supplied PDF.
+export const studySheetPages = [
+  require('../../assets/fiches/brainteasers-v3/page-01.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-02.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-03.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-04.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-05.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-06.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-07.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-08.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-09.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-10.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-11.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-12.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-13.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-14.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-15.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-16.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-17.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-18.jpg'),
+  require('../../assets/fiches/brainteasers-v3/page-19.jpg'),
+];

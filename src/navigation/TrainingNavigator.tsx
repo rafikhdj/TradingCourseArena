@@ -25,16 +25,20 @@ import { QuestionEditorScreen } from '../screens/training/QuestionEditorScreen';
 
 import { WorkoutScreen } from '../screens/training/WorkoutScreen';
 
+import { StudySheetsScreen } from '../screens/training/StudySheetsScreen';
+
 const Stack = createNativeStackNavigator<TrainingStackParamList>();
 
 export const TrainingNavigator = () => {
   return (
     <Stack.Navigator
+      initialRouteName="Training"
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: '#0A0E27' },
       }}
     >
+      <Stack.Screen name="StudySheets" component={StudySheetsScreen} />
       <Stack.Screen name="Training" component={TrainingScreen} />
       <Stack.Screen name="Workouts" component={WorkoutScreen} />
       <Stack.Screen name="PracticeSetup" component={PracticeSetupScreen} />
