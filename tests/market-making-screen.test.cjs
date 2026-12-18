@@ -74,6 +74,9 @@ async function harness({
   user = "alice",
   fail = false,
   gameScenario = scenario,
+  storage = "cloud",
+  authLoading = false,
+  ownerUserId = undefined,
 } = {}) {
   const records = [],
     invalidations = [],
@@ -90,7 +93,7 @@ async function harness({
           goBack() {},
         }),
         useRoute: () => ({
-          params: { scenario: gameScenario, spreadType: "20" },
+          params: { scenario: gameScenario, spreadType: "20", ownerUserId },
         }),
       };
     if (name.endsWith("/Typography")) return { Typography: host("Text") };
@@ -101,7 +104,12 @@ async function harness({
     if (name.endsWith("/WorkoutCompletion"))
       return { WorkoutCompletion: () => null };
     if (name.endsWith("/useAuth"))
-      return { useAuth: () => ({ user: user ? { id: user } : null }) };
+      return {
+        useAuth: () => ({
+          user: user ? { id: user } : null,
+          loading: authLoading,
+        }),
+      };
     if (name === "@tanstack/react-query")
       return { useQueryClient: () => client };
     if (name.endsWith("/marketMakingProgress"))
@@ -109,7 +117,12 @@ async function harness({
         recordMarketCompletion: async (...a) => {
           records.push(a);
           if (fail) throw Error("offline");
+          return { storage };
         },
+        subscribeMarketProgress: () => () => {},
+        readMarketProgress: async () => ({
+          syncStatus: storage === "cloud" ? "synced" : "device",
+        }),
       };
     if (name.endsWith("/marketMakingModel")) return model;
     if (name.endsWith("/marketMakingHints")) return hintApi;
@@ -173,6 +186,13 @@ async function harness({
     navigations,
     setFailure: (v) => {
       fail = v;
+    },
+    setAuth: async (id, loading = false) => {
+      user = id;
+      authLoading = loading;
+      await act(async () =>
+        view.update(React.createElement(api.MarketMakingGameScreen)),
+      );
     },
   };
 }
@@ -316,6 +336,52 @@ test("screen confirms a challenged quote, executes Yours, and rejects the P&L re
     assert.ok(h.text().includes("Sign in to save"));
   } finally {
     Math.random = random;
+    await h.cleanup();
+  }
+});
+
+async function finishFlat(h) {
+  const random = Math.random;
+  try {
+    await h.input("Market bid", "95");
+    await h.input("Market ask", "105");
+    Math.random = () => 0.99;
+    await h.press("Submit Market");
+    await h.input("Your position", "0");
+    await h.press("Submit");
+    await h.input("Your PnL", "0");
+    await h.press("Submit");
+  } finally {
+    Math.random = random;
+  }
+}
+test("completion waits for initial auth loading, then saves locally instead of losing the authenticated result", async () => {
+  const h = await harness({ user: null, authLoading: true, storage: "device" });
+  try {
+    await finishFlat(h);
+    assert.equal(h.records.length, 0);
+    await h.setAuth("alice");
+    assert.equal(h.records.length, 1);
+    assert.equal(h.records[0][2], "alice");
+    assert.ok(h.text().includes("saved on this device"));
+    assert.ok(!h.text().includes("Retry saving"));
+    assert.ok(!h.text().includes("database setup"));
+  } finally {
+    await h.cleanup();
+  }
+});
+test("switching account mid-game cannot credit the result to the next user", async () => {
+  const h = await harness({
+    user: "alice",
+    ownerUserId: "alice",
+    storage: "device",
+  });
+  try {
+    await h.setAuth("bob");
+    await finishFlat(h);
+    assert.equal(h.records.length, 0);
+    assert.ok(h.text().includes("same account"));
+  } finally {
     await h.cleanup();
   }
 });

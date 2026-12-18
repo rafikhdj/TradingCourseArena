@@ -20,7 +20,11 @@ import { Typography } from "../../components/Typography";
 import { RichContent } from "../../components/RichContent";
 import { useAuth } from "../../hooks/useAuth";
 import { useQueryClient } from "@tanstack/react-query";
-import { recordMarketCompletion } from "../../services/marketMakingProgress";
+import {
+  recordMarketCompletion,
+  readMarketProgress,
+  subscribeMarketProgress,
+} from "../../services/marketMakingProgress";
 import { marketHintSteps } from "../../services/marketMakingHints";
 import {
   initialMarketState,
@@ -76,9 +80,15 @@ export const MarketMakingGameScreen = () => {
       ? scenario.predefined_spread
       : parseInt(spreadType, 10);
 
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const queryClient = useQueryClient();
-  const gameUserId = useRef(user?.id);
+  const gameUserId = useRef<string | null | undefined>(
+    route.params.ownerUserId,
+  );
+  // useAuth resolves asynchronously on each screen mount. Undefined means
+  // unresolved; null means a confirmed guest and must not become another account.
+  if (gameUserId.current === undefined && !authLoading)
+    gameUserId.current = user?.id ?? null;
   const attemptId = useRef(
     `mm-${Date.now()}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`,
   );
@@ -87,7 +97,7 @@ export const MarketMakingGameScreen = () => {
   const [hintStep, setHintStep] = useState(0);
   const hintSteps = marketHintSteps(scenario);
   const [completionStatus, setCompletionStatus] = useState<
-    "saving" | "saved" | "error" | "guest"
+    "saving" | "saved" | "device" | "error" | "guest"
   >("saving");
   const [saveRetry, setSaveRetry] = useState(0);
 
@@ -125,26 +135,47 @@ export const MarketMakingGameScreen = () => {
 
   useEffect(() => {
     if (phase !== "GAME_OVER") return;
+    if (authLoading) return;
     if (!gameUserId.current) {
       setCompletionStatus("guest");
+      return;
+    }
+    if (user?.id !== gameUserId.current) {
+      setCompletionStatus("error");
       return;
     }
     let active = true;
     setCompletionStatus("saving");
     recordMarketCompletion(scenario.id, attemptId.current, gameUserId.current)
-      .then(() => {
+      .then((result) => {
         queryClient.invalidateQueries({
           queryKey: ["marketMakingProgress", gameUserId.current],
         });
-        if (active) setCompletionStatus("saved");
+        if (active)
+          setCompletionStatus(
+            result?.storage === "device" ? "device" : "saved",
+          );
       })
       .catch(() => {
         if (active) setCompletionStatus("error");
       });
+    const unsubscribe = subscribeMarketProgress(gameUserId.current, () => {
+      readMarketProgress(gameUserId.current!)
+        .then((snapshot) => {
+          if (active)
+            setCompletionStatus(
+              snapshot.syncStatus === "synced" ? "saved" : "device",
+            );
+        })
+        .catch(() => {
+          if (active) setCompletionStatus("error");
+        });
+    });
     return () => {
       active = false;
+      unsubscribe();
     };
-  }, [phase, scenario.id, saveRetry, queryClient]);
+  }, [phase, scenario.id, saveRetry, queryClient, user?.id, authLoading]);
 
   // Initialize game
   useEffect(() => {
@@ -708,11 +739,13 @@ export const MarketMakingGameScreen = () => {
             >
               {completionStatus === "saved"
                 ? "Scenario completed · progress saved"
-                : completionStatus === "error"
-                  ? "Progress could not be saved. Check your connection or database setup."
-                  : completionStatus === "guest"
-                    ? "Sign in to save scenario progress."
-                    : "Saving scenario progress…"}
+                : completionStatus === "device"
+                  ? "Scenario completed · saved on this device"
+                  : completionStatus === "error"
+                    ? "Could not save on this device. Please try again with the same account."
+                    : completionStatus === "guest"
+                      ? "Sign in to save scenario progress."
+                      : "Saving scenario progress…"}
             </Typography>
             {completionStatus === "error" && (
               <TouchableOpacity onPress={() => setSaveRetry((v) => v + 1)}>

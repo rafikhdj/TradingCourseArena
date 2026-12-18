@@ -41,6 +41,7 @@ export type TrainingStackParamList = {
   // Market Making screens
   MarketMakingSetup: { workout?: WorkoutLaunch } | undefined;
   MarketMakingGame: {
+    ownerUserId?: string | null;
     scenario: MarketMakingScenario;
     spreadType: SpreadType;
     workout?: WorkoutLaunch;
