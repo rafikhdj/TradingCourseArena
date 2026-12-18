@@ -35,24 +35,30 @@ export const MarketMakingSetupScreen = () => {
     >();
   const { params } =
     useRoute<RouteProp<TrainingStackParamList, "MarketMakingSetup">>();
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { scenarios, loading, error } = useMarketMakingScenarios();
   const {
     progress,
     mark,
     error: progressError,
     isLoading: progressLoading,
+    ready: progressReady,
+    syncStatus,
+    isSyncing,
+    retrySync,
   } = useMarketMakingProgress();
   const [spreadType, setSpread] = useState<SpreadType>("20");
   const [category, setCategory] = useState("all");
   const [status, setStatus] = useState<ScenarioFilter>("all");
   const [search, setSearch] = useState("");
   const [prefer, setPrefer] = useState(true);
+  const canUseProgress = !!user && progressReady;
+  const activeStatus = canUseProgress ? status : "all";
   const visible = filterScenarios(
     scenarios,
     progress,
     category,
-    status,
+    activeStatus,
     search,
   );
   const done = (kind: string) =>
@@ -63,7 +69,12 @@ export const MarketMakingSetupScreen = () => {
   const total = (kind: string) =>
     scenarios.filter((s) => kind === "all" || s.category === kind).length;
   const launch = (scenario: MarketMakingScenario) => {
-    const game = { scenario, spreadType, workout: params?.workout };
+    const game = {
+      scenario,
+      spreadType,
+      workout: params?.workout,
+      ownerUserId: authLoading ? undefined : (user?.id ?? null),
+    };
     if (params?.workout) navigation.replace("MarketMakingGame", game);
     else navigation.navigate("MarketMakingGame", game);
   };
@@ -74,7 +85,7 @@ export const MarketMakingSetupScreen = () => {
         onError: () =>
           Alert.alert(
             "Progress not saved",
-            "Check your connection and that the Market Making database migration has been applied.",
+            "Could not save on this device. Please try again.",
           ),
       },
     );
@@ -82,13 +93,16 @@ export const MarketMakingSetupScreen = () => {
     options: { value: string; label: string }[],
     selected: string,
     set: (v: any) => void,
+    disabled = false,
   ) => (
     <View style={styles.row}>
       {options.map((o) => (
         <TouchableOpacity
           key={o.value}
           accessibilityRole="button"
-          accessibilityState={{ selected: selected === o.value }}
+          accessibilityState={{ selected: selected === o.value, disabled }}
+          disabled={disabled}
+          accessibilityLabel={o.label}
           onPress={() => set(o.value)}
           style={[styles.chip, selected === o.value && styles.selected]}
         >
@@ -102,7 +116,7 @@ export const MarketMakingSetupScreen = () => {
       ))}
     </View>
   );
-  const busy = loading || progressLoading;
+  const busy = loading;
   return (
     <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
       <FlatList
@@ -129,7 +143,7 @@ export const MarketMakingSetupScreen = () => {
               Yours: you buy at your bid. Mine: you sell at your ask. A market
               containing fair value ends trading.
             </Typography>
-            {user && !progressError && (
+            {canUseProgress && (
               <Typography variant="caption" color={colors.correct}>
                 Facts: {done("fact")}/{total("fact")} · Guesstimates:{" "}
                 {done("guesstimate")}/{total("guesstimate")} · Overall:{" "}
@@ -138,9 +152,29 @@ export const MarketMakingSetupScreen = () => {
             )}
             {!!progressError && (
               <Typography variant="caption" color={colors.warning}>
-                Progress is unavailable. You can play; saving requires the
-                database migration and a connection.
+                Saved progress could not be loaded. You can still play all
+                scenarios.
               </Typography>
+            )}
+            {user && (progressError || syncStatus === "device") && (
+              <View style={styles.row}>
+                {!progressError && (
+                  <Typography variant="caption" color={colors.textSecondary}>
+                    {progressLoading
+                      ? "Loading saved progress…"
+                      : "Using progress saved on this device."}
+                  </Typography>
+                )}
+                <TouchableOpacity
+                  onPress={() => void retrySync()}
+                  disabled={isSyncing}
+                  accessibilityLabel="Retry progress sync"
+                >
+                  <Typography variant="caption" color={colors.primary}>
+                    {isSyncing ? "Syncing…" : "Retry sync"}
+                  </Typography>
+                </TouchableOpacity>
+              </View>
             )}
             {!user && (
               <Typography variant="caption" color={colors.textSecondary}>
@@ -184,8 +218,9 @@ export const MarketMakingSetupScreen = () => {
                 { value: "not_played", label: "Not played" },
                 { value: "played", label: "Already played" },
               ],
-              status,
+              activeStatus,
               setStatus,
+              !canUseProgress,
             )}
             <View style={styles.row}>
               <Switch
@@ -198,13 +233,14 @@ export const MarketMakingSetupScreen = () => {
               </Typography>
             </View>
             <TouchableOpacity
-              disabled={busy || visible.length === 0}
-              style={[
-                styles.random,
-                (busy || !visible.length) && { opacity: 0.5 },
-              ]}
+              disabled={visible.length === 0}
+              style={[styles.random, !visible.length && { opacity: 0.5 }]}
               onPress={() => {
-                const s = chooseScenario(visible, progress, prefer);
+                const s = chooseScenario(
+                  visible,
+                  progress,
+                  prefer && canUseProgress,
+                );
                 if (s) launch(s);
               }}
             >
@@ -221,9 +257,27 @@ export const MarketMakingSetupScreen = () => {
           busy ? (
             <ActivityIndicator color={colors.primary} />
           ) : (
-            <Typography color={colors.textSecondary}>
-              No scenarios match these filters.
-            </Typography>
+            <View style={{ gap: 12 }}>
+              <Typography color={colors.textSecondary}>
+                {activeStatus === "played" && !search.trim()
+                  ? syncStatus === "device"
+                    ? "No completed scenarios saved on this device yet."
+                    : "No completed scenarios match this category yet."
+                  : "No scenarios match these filters."}
+              </Typography>
+              <TouchableOpacity
+                onPress={() => {
+                  setStatus("all");
+                  setCategory("all");
+                  setSearch("");
+                }}
+                accessibilityLabel="Show all scenarios"
+              >
+                <Typography color={colors.primary}>
+                  Show all scenarios
+                </Typography>
+              </TouchableOpacity>
+            </View>
           )
         }
         renderItem={({ item: s }) => {
@@ -251,7 +305,7 @@ export const MarketMakingSetupScreen = () => {
                 )}
               </TouchableOpacity>
               <TouchableOpacity
-                disabled={!user || mark.isPending || !!progressError}
+                disabled={!canUseProgress || mark.isPending}
                 onPress={() => toggle(s)}
                 style={styles.mark}
                 accessibilityLabel={`${p?.completed ? "Mark not completed" : "Mark completed"}: ${s.title}`}
@@ -260,7 +314,11 @@ export const MarketMakingSetupScreen = () => {
                   variant="caption"
                   color={p?.completed ? colors.correct : colors.textTertiary}
                 >
-                  {p?.completed ? "✓ Completed" : "○ Not played"}
+                  {!canUseProgress
+                    ? "—"
+                    : p?.completed
+                      ? "✓ Completed"
+                      : "○ Not played"}
                 </Typography>
               </TouchableOpacity>
             </View>

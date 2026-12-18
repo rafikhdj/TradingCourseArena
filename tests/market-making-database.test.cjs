@@ -44,6 +44,7 @@ test("real PostgreSQL migration/seed reruns preserve legacy data; RLS/RPC isolat
     for (let i = 0; i < 2; i++) {
       await db.exec(migration);
       await db.exec(seed);
+      await db.exec(read("supabase/20261217_market_making_progress_sync.sql"));
       await db.exec(
         read("supabase/20261217_market_making_estimation_hints.sql"),
       );
@@ -151,12 +152,70 @@ test("real PostgreSQL migration/seed reruns preserve legacy data; RLS/RPC isolat
         .attempts,
       2,
     );
+    const synced = catalog[2].id;
+    await db.query("SELECT public.sync_market_making_completion($1,$2,$3)", [
+      synced,
+      "offline-attempt",
+      "2026-01-03T10:00:00Z",
+    ]);
+    await db.query("SELECT public.sync_market_making_completion($1,$2,$3)", [
+      synced,
+      "offline-attempt",
+      "2026-01-03T10:00:00Z",
+    ]);
+    const offline = (
+      await db.query(
+        "SELECT * FROM public.market_making_progress WHERE scenario_id=$1",
+        [synced],
+      )
+    ).rows[0];
+    assert.equal(offline.attempts, 1);
+    assert.equal(
+      new Date(offline.last_completed_at).toISOString(),
+      "2026-01-03T10:00:00.000Z",
+    );
+    await db.query("SELECT public.sync_market_making_mark($1,false,$2)", [
+      synced,
+      "2026-01-04T10:00:00Z",
+    ]);
+    assert.equal(
+      (
+        await db.query(
+          "SELECT completed FROM public.market_making_progress WHERE scenario_id=$1",
+          [synced],
+        )
+      ).rows[0].completed,
+      false,
+    );
+    await login(b);
+    assert.equal(
+      (
+        await db.query(
+          "SELECT * FROM public.market_making_completions WHERE scenario_id=$1",
+          [synced],
+        )
+      ).rows.length,
+      0,
+    );
     await db.exec(
       "RESET ROLE; SELECT set_config('request.jwt.claim.sub','',false); SET ROLE authenticated;",
     );
     await assert.rejects(record("anonymous-attempt"));
+    await assert.rejects(
+      db.query("SELECT public.sync_market_making_completion($1,$2,$3)", [
+        synced,
+        "anonymous-sync",
+        "2026-01-03",
+      ]),
+    );
     await db.exec("RESET ROLE; SET ROLE anon;");
     await assert.rejects(record("anonymous-attempt"));
+    await assert.rejects(
+      db.query("SELECT public.sync_market_making_mark($1,true,$2)", [
+        synced,
+        "2026-01-03",
+      ]),
+    );
     await assert.rejects(
       db.query("SELECT * FROM public.market_making_progress"),
     );
