@@ -28,6 +28,7 @@ import {
   units,
   updateWorkouts,
   weekToDate,
+  encouragementFor,
 } from "../../services/workouts";
 import type {
   Category,
@@ -44,6 +45,8 @@ import {
 } from "../../services/workoutSettings";
 import { WorkoutStepOptions } from "../../components/WorkoutStepOptions";
 import { WorkoutNotificationSettings } from "./WorkoutNotificationSettings";
+import {WorkoutDashboard} from '../../components/WorkoutDashboard';
+import {WorkoutEncouragement} from '../../components/WorkoutEncouragement';
 
 const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const dayOrder = [1, 2, 3, 4, 5, 6, 0];
@@ -219,6 +222,7 @@ export function WorkoutScreen() {
   const live = state.workouts.find((w) => w.id === workoutId);
   const daily = realization(state, [today]);
   const weekly = realization(state, weekToDate());
+  const nextWorkout=state.workouts.find(w=>w.enabled&&rows[w.id]&&!isDone(rows[w.id]));
   const rate = ({ done, total }: { done: number; total: number }) =>
     total ? Math.round((done / total) * 100) + "%" : "—";
   const launch = () => {
@@ -486,6 +490,7 @@ export function WorkoutScreen() {
                       ? "Workout in progress"
                       : "Ready to train"}
                 </Text>
+                {isDone(row)&&<WorkoutEncouragement message={encouragementFor(row,today)!} name={row.workout.name}/>}
                 {row.workout.steps.map((item, i) => (
                   <View key={item.id}>
                     <Text style={s.muted}>
@@ -509,9 +514,8 @@ export function WorkoutScreen() {
         ) : (
           <>
             <Text style={s.title}>Daily Workouts</Text>
-            <Text style={s.muted}>
-              Today · {daily.done}/{daily.total} workouts completed
-            </Text>
+            <Text style={s.muted}>Your routine, your progress. Keep showing up.</Text>
+            <WorkoutDashboard state={state} onStart={nextWorkout?()=>{setWorkoutId(nextWorkout.id);openView('session');}:undefined}/>
             <Action label="Create workout" primary action={newWorkout} />
             <View style={s.wrap}>
               <Action label="History" action={() => openView("history")} />

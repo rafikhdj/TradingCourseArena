@@ -227,7 +227,7 @@ export const QuizResultScreen = () => {
         await saveTopicCompletion(user.id, topic, pct);
       }
 
-      Toast.show({ type: 'success', text1: 'Daily Training saved!', text2: `${correct}/${attempts.length} correct — +${points} pts` });
+      Toast.show({ type: 'success', text1: 'Mixed session saved!', text2: `${correct}/${attempts.length} correct — +${points} pts` });
     } catch (err: any) {
       console.error('Error in submitDailySession:', err);
       Toast.show({ type: 'error', text1: 'Error', text2: err.message || 'Failed to save session' });
@@ -466,7 +466,7 @@ export const QuizResultScreen = () => {
   };
 
   const getTitle = () => {
-    if (isDaily) return 'Daily Training Complete!';
+    if (isDaily) return 'Mixed session complete!';
     if (isMentalMath) return 'Game Over!';
     return 'Quiz Complete!';
   };

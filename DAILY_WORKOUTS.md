@@ -13,6 +13,16 @@ Settings survive closing/reopening the app, editing and reordering exercise bloc
 
 Question blocks credit the number of submitted answers once the quiz reaches its result screen. A timed session counts after the timer expires and at least one answer was submitted. Market Making counts after completing the game, including the final position and P&L questions. Abandoned exercises do not count. History and progress live on this device per signed-in account; they are not synced to Supabase. History counts scheduled workouts (including missed days); the weekly rate runs Monday through today. Configured workouts from the old version migrate, but unverified manual checks do not.
 
+## Training days and encouragement
+
+The Training home card now shows workout progress, training days and the current streak. The main Daily Workouts page shows today's progress, current and best streaks, total training days, completed workouts and a 14-day calendar. These counters use the workout history on this device, including existing completions.
+
+At least one fully finished workout validates a training day. Multiple finished workouts on that day count separately as workouts, but only once as a training day. Partial exercise blocks do not validate a day. Scheduled rest days preserve the streak without adding days; a past scheduled day with no completed workout breaks it. Today's unfinished plan has until local midnight before it breaks the streak. Results completed after midnight stay attached to the day the exercise was launched. The weekly day count starts on Monday.
+
+A motivational phrase appears after the final exercise's progress has been saved successfully, and remains visible when reopening that completed workout. Completing an intermediate exercise does not show the whole-workout congratulations. New completions rotate through original encouragements and persist the choice alongside the credited attempt; retrying the save cannot advance the phrase or double-count progress. Existing completed workouts receive a stable phrase without a migration.
+
+The former Daily Training entry is now **Quick mixed session**: an optional one-off quiz across topics. Its sessions and results remain available, with a direct link to Daily Workouts for scheduled routines. Its separate quiz statistics do not populate workout streaks.
+
 ## App configuration
 
 Set `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY` to the project URL and a **publishable** (or legacy anon) key. Never use a Supabase secret or service-role key in the app, Expo public env, or a commit. An `sb_secret_`-prefixed value bundled in older history has been removed from the current config; if valid, it must be revoked by the project owner. Use an EAS environment for the public settings when building mobile.

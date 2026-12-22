@@ -1,5 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import {applyCompletion, emptyState, materialize, migrateLegacy, WorkoutLaunch, WorkoutState} from './workoutModel';
+import {applyCompletion, emptyState, materialize, migrateLegacy, isDone,encouragementFor,workoutStats, WorkoutLaunch, WorkoutState} from './workoutModel';
 export * from './workoutModel';
 
 const queues=new Map<string,Promise<unknown>>();
@@ -31,6 +31,9 @@ export function updateWorkouts(userId:string,fn:(state:WorkoutState)=>WorkoutSta
   void operation.then(clear,clear);
   return operation;
 }
-export async function recordWorkoutCompletion(token:WorkoutLaunch,count:number):Promise<void> {
-  await updateWorkouts(token.userId,state=>applyCompletion(state,token,count));
+export async function recordWorkoutCompletion(token:WorkoutLaunch,count:number) {
+  const state=await updateWorkouts(token.userId,state=>applyCompletion(state,token,count));
+  const row=state.history[token.day]?.[token.workoutId];
+  const completed=!!row&&isDone(row)&&(row.completionAttemptId??row.attempts.at(-1))===token.attemptId;
+  return {completed,workoutName:row?.workout.name,message:completed?encouragementFor(row,token.day):undefined,stats:workoutStats(state)};
 }

@@ -153,13 +153,17 @@ export const DailyTrainingSetupScreen = () => {
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Typography variant="bodyBold" color={colors.primary}>← Back</Typography>
         </TouchableOpacity>
-        <Typography variant="h2" color={colors.text}>Daily Training</Typography>
+        <Typography variant="h2" color={colors.text}>Quick mixed session</Typography>
         <Typography variant="body" color={colors.textSecondary} style={styles.subtitle}>
-          Mixed session across topics
+          One-off practice across topics. Your scheduled routines and streaks live in Daily Workouts.
         </Typography>
       </View>
 
       <ScrollView style={styles.content} contentContainerStyle={styles.contentContainer}>
+        <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Daily Workouts" onPress={()=>navigation.navigate('Workouts')} style={{padding:16,borderRadius:14,backgroundColor:colors.surface,borderWidth:1,borderColor:colors.border}}>
+          <Typography variant="bodyBold" color={colors.primary}>Looking for your daily routine? →</Typography>
+          <Typography variant="caption" color={colors.textSecondary}>Open Daily Workouts for your plan, calendar and training streak.</Typography>
+        </TouchableOpacity>
         {/* Topics */}
         <View style={styles.section}>
           <Typography variant="bodyBold" color={colors.textSecondary} style={styles.sectionLabel}>

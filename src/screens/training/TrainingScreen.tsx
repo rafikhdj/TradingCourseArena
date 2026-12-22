@@ -8,6 +8,7 @@ import { Typography } from '../../components/Typography';
 import { Card } from '../../components/Card';
 import { TopicButton } from '../../components/TopicButton';
 import { colors } from '../../theme/colors';
+import { WorkoutOverviewCard } from '../../components/WorkoutOverviewCard';
 import { Topic } from '../../types';
 import { useLeaderboard, useUserRank } from '../../hooks/useLeaderboard';
 import { useAuth } from '../../hooks/useAuth';
@@ -61,11 +62,8 @@ export const TrainingScreen = () => {
           </Typography>
         </View>
 
-        <TouchableOpacity style={[styles.marketMakingCard, {marginBottom: 24}]} onPress={() => navigation.navigate('Workouts')}>
-          <View style={styles.marketMakingInfo}><Typography variant="h3">Daily Workouts</Typography><Typography variant="caption" color={colors.textSecondary}>Create your recurring training routine</Typography></View>
-          <Typography variant="bodyBold" color={colors.primary}>→</Typography>
-        </TouchableOpacity>
-        {/* Daily Training Card */}
+        <WorkoutOverviewCard userId={user?.id} onPress={()=>navigation.navigate('Workouts')}/>
+        {/* Optional one-off mixed practice */}
         <TouchableOpacity
           style={[
             styles.dailyCard,
@@ -79,65 +77,20 @@ export const TrainingScreen = () => {
               <Typography variant="h3">
                 {daily?.completedToday ? '✅' : '⚡'}
               </Typography>
-              <View>
+              <View style={{flex:1}}>
                 <Typography variant="bodyBold" color={colors.text}>
-                  Daily Training
+                  Quick mixed session
                 </Typography>
                 <Typography variant="caption" color={colors.textSecondary}>
                   {daily?.completedToday
-                    ? 'Completed today — train again?'
-                    : 'Start your daily session'}
+                    ? 'Mixed session finished today — try another mix?'
+                    : 'One-off practice across topics, without a routine'}
                 </Typography>
               </View>
             </View>
             <Typography variant="bodyBold" color={colors.primary}>→</Typography>
           </View>
 
-          {/* Stats row */}
-          <View style={styles.dailyStats}>
-            <View style={styles.dailyStat}>
-              <Typography variant="h3" color={daily?.streak && daily.streak > 0 ? '#FF9500' : colors.textTertiary}>
-                {daily?.streak || 0}
-              </Typography>
-              <Typography variant="caption" color={colors.textSecondary}>
-                Streak
-              </Typography>
-            </View>
-            <View style={styles.dailyStatDivider} />
-            <View style={styles.dailyStat}>
-              <Typography variant="h3" color={colors.text}>
-                {daily?.totalSessions || 0}
-              </Typography>
-              <Typography variant="caption" color={colors.textSecondary}>
-                Sessions
-              </Typography>
-            </View>
-            <View style={styles.dailyStatDivider} />
-            <View style={styles.dailyStat}>
-              <Typography variant="h3" color={daily?.todayBest ? colors.correct : colors.textTertiary}>
-                {daily?.todayBest
-                  ? `${Math.round((daily.todayBest.correct_answers / daily.todayBest.total_questions) * 100)}%`
-                  : '—'}
-              </Typography>
-              <Typography variant="caption" color={colors.textSecondary}>
-                Today Best
-              </Typography>
-            </View>
-          </View>
-
-          {/* Streak fire indicators */}
-          {daily?.streak && daily.streak > 0 ? (
-            <View style={styles.streakRow}>
-              {Array.from({ length: Math.min(daily.streak, 7) }).map((_, i) => (
-                <View key={i} style={styles.streakDot} />
-              ))}
-              {daily.streak > 7 && (
-                <Typography variant="caption" color="#FF9500">
-                  +{daily.streak - 7}
-                </Typography>
-              )}
-            </View>
-          ) : null}
         </TouchableOpacity>
 
         {/* Planning Card */}
@@ -268,13 +221,13 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   dailyCard: {
-    backgroundColor: colors.primary + '12',
+    backgroundColor: colors.surface,
     padding: 16,
     borderRadius: 16,
-    borderWidth: 2,
-    borderColor: colors.primary,
+    borderWidth: 1,
+    borderColor: colors.border,
     gap: 14,
-    marginBottom: 32,
+    marginBottom: 24,
   },
   dailyCardDone: {
     borderColor: colors.correct,
@@ -290,37 +243,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     flex: 1,
-  },
-  dailyStats: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-around',
-    backgroundColor: colors.surface,
-    borderRadius: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 8,
-  },
-  dailyStat: {
-    alignItems: 'center',
-    gap: 2,
-    flex: 1,
-  },
-  dailyStatDivider: {
-    width: 1,
-    height: 28,
-    backgroundColor: colors.border,
-  },
-  streakRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    justifyContent: 'center',
-  },
-  streakDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: '#FF9500',
   },
   topicsSection: {
     marginBottom: 32,
