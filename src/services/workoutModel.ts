@@ -1,6 +1,16 @@
 export const categories = ['Mental Math','Zetamac','Probability','Brainteasers','Derivatives','Market Making'] as const;
 export type Category = typeof categories[number];
-export type Step = {id:string; category:Category; target:number; seconds?:number};
+export type StepSettings = {
+  mode?:'easy'|'hard'|'cours';
+  operations?:('addition'|'subtraction'|'multiplication'|'division')[];
+  multSize?:'classic'|'1x1'|'1x2'|'2x2';
+  methodIds?:string[];
+  difficulty?:'all'|'easy'|'medium'|'hard';
+  spreadType?:'predefined'|'5'|'10'|'20';
+  scenarioCategory?:'all'|'fact'|'guesstimate';
+  preferUnplayed?:boolean;
+};
+export type Step = {id:string; category:Category; target:number; seconds?:number;settings?:StepSettings};
 export type Workout = {id:string; name:string; days:number[]; enabled:boolean; steps:Step[]};
 export type WorkoutLaunch = {userId:string;workoutId:string;stepId:string;day:string;attemptId:string};
 export type Entry = {workout:Workout; counts:Record<string,number>; attempts:string[]; completedAt?:string};

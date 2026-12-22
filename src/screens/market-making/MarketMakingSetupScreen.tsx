@@ -47,11 +47,11 @@ export const MarketMakingSetupScreen = () => {
     isSyncing,
     retrySync,
   } = useMarketMakingProgress();
-  const [spreadType, setSpread] = useState<SpreadType>("20");
-  const [category, setCategory] = useState("all");
+  const [spreadType, setSpread] = useState<SpreadType>(params?.spreadType??"20");
+  const [category, setCategory] = useState(params?.category??"all");
   const [status, setStatus] = useState<ScenarioFilter>("all");
   const [search, setSearch] = useState("");
-  const [prefer, setPrefer] = useState(true);
+  const [prefer, setPrefer] = useState(params?.preferUnplayed??true);
   const canUseProgress = !!user && progressReady;
   const activeStatus = canUseProgress ? status : "all";
   const visible = filterScenarios(

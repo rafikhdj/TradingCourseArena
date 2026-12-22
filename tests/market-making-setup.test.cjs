@@ -48,7 +48,12 @@ const text = (n) =>
     : n
       ? (n.children ?? []).map(text).join("")
       : "";
-async function harness({ progress = {}, ready = true, error = null } = {}) {
+async function harness({
+  progress = {},
+  ready = true,
+  error = null,
+  params = {},
+} = {}) {
   const calls = [],
     launches = [];
   let snapshot = {
@@ -87,7 +92,7 @@ async function harness({ progress = {}, ready = true, error = null } = {}) {
           replace: (...args) => launches.push(args),
           goBack() {},
         }),
-        useRoute: () => ({ params: {} }),
+        useRoute: () => ({ params }),
       };
     if (name.endsWith("/Typography")) return { Typography: host("Text") };
     if (name.endsWith("/useAuth"))
@@ -227,6 +232,37 @@ test("losing progress while Already played is selected cannot fabricate an empty
     );
     await h.press("Play random scenario");
     assert.equal(h.launches[0][0], "MarketMakingGame");
+  } finally {
+    await h.cleanup();
+  }
+});
+
+test("workout market settings initialize spread/category/random preference and reach the game", async () => {
+  const workout = {
+    userId: "alice",
+    workoutId: "w",
+    stepId: "m",
+    day: "2026-12-22",
+    attemptId: "attempt",
+  };
+  const h = await harness({
+    params: {
+      workout,
+      spreadType: "5",
+      category: "fact",
+      preferUnplayed: false,
+    },
+  });
+  try {
+    assert.ok(h.find("5%").props.accessibilityState.selected);
+    assert.ok(h.find("Fact").props.accessibilityState.selected);
+    assert.equal(h.view.root.findByType("Switch").props.value, false);
+    assert.ok(h.plays().includes("Play Alpha"));
+    assert.ok(!h.plays().includes("Play Gamma"));
+    await h.press("Play Alpha");
+    assert.equal(h.launches[0][0], "MarketMakingGame");
+    assert.equal(h.launches[0][1].spreadType, "5");
+    assert.equal(h.launches[0][1].workout, workout);
   } finally {
     await h.cleanup();
   }

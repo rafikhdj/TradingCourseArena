@@ -15,7 +15,7 @@ export type HomeStackParamList = {
 export type TrainingStackParamList = {
   Training: undefined;
   Workouts: undefined;
-  PracticeSetup: { topic?: Topic; numberOfQuestions?: number; workout?: WorkoutLaunch } | undefined;
+  PracticeSetup: { topic?: Topic; numberOfQuestions?: number; difficulty?:Difficulty|'all'; workout?: WorkoutLaunch } | undefined;
   Quiz: { 
     questions: any[]; 
     config: any; 
@@ -39,7 +39,7 @@ export type TrainingStackParamList = {
   WeakSpots: undefined;
   MentalMathHeatmap: undefined;
   // Market Making screens
-  MarketMakingSetup: { workout?: WorkoutLaunch } | undefined;
+  MarketMakingSetup: { workout?: WorkoutLaunch; spreadType?:SpreadType; category?:'all'|'fact'|'guesstimate'; preferUnplayed?:boolean } | undefined;
   MarketMakingGame: {
     ownerUserId?: string | null;
     scenario: MarketMakingScenario;
