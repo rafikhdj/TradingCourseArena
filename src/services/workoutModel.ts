@@ -13,7 +13,7 @@ export type StepSettings = {
 export type Step = {id:string; category:Category; target:number; seconds?:number;settings?:StepSettings};
 export type Workout = {id:string; name:string; days:number[]; enabled:boolean; steps:Step[]};
 export type WorkoutLaunch = {userId:string;workoutId:string;stepId:string;day:string;attemptId:string};
-export type Entry = {workout:Workout; counts:Record<string,number>; attempts:string[]; completedAt?:string};
+export type Entry = {workout:Workout; counts:Record<string,number>; attempts:string[]; completedAt?:string; encouragementIndex?:number;completionAttemptId?:string};
 export type WorkoutState = {workouts:Workout[]; history:Record<string, Record<string,Entry>>; cursor:string};
 export const dayKey = (date = new Date()) => [date.getFullYear(),date.getMonth()+1,date.getDate()].map(x=>String(x).padStart(2,'0')).join('-');
 const dateFromKey = (key:string) => {const [y,m,d]=key.split('-').map(Number);return new Date(y,m-1,d,12);};
@@ -21,7 +21,7 @@ export const units = (c:Category) => c==='Market Making'?'games':timed(c)?'sessi
 export const timed = (c:Category) => c==='Mental Math'||c==='Zetamac';
 export const uniqueId = () => Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,12);
 const entryFor = (workout:Workout):Entry => ({workout,counts:{},attempts:[]});
-export const isDone = (entry:Entry) => entry.workout.steps.every(s=>(entry.counts[s.id]??0)>=s.target);
+export const isDone = (entry:Entry) => entry.workout.steps.length>0&&entry.workout.steps.every(s=>(entry.counts[s.id]??0)>=s.target);
 export const nextStep = (entry:Entry) => entry.workout.steps.find(s=>(entry.counts[s.id]??0)<s.target);
 export const emptyState = (now=new Date()):WorkoutState => ({workouts:[],history:{},cursor:dayKey(now)});
 
@@ -64,7 +64,11 @@ export function applyCompletion(state:WorkoutState,token:WorkoutLaunch,count:num
   const step=nextStep(row);
   if(!step||step.id!==token.stepId) return state;
   const updated:Entry={...row,counts:{...row.counts,[step.id]:Math.min(step.target,(row.counts[step.id]??0)+count)},attempts:[...row.attempts,token.attemptId]};
-  if(isDone(updated)) updated.completedAt=now.toISOString();
+  if(isDone(updated)) {
+    updated.completedAt=now.toISOString();
+    updated.completionAttemptId=token.attemptId;
+    updated.encouragementIndex=Object.values(state.history).flatMap(rows=>Object.values(rows)).filter(isDone).length%workoutEncouragements.length;
+  }
   return {...state,history:{...state.history,[token.day]:{...state.history[token.day],[token.workoutId]:updated}}};
 }
 
@@ -79,6 +83,59 @@ export function weekToDate(now=new Date()) {
 export function realization(state:WorkoutState,days:string[]) {
   const entries=days.flatMap(day=>Object.values(state.history[day]??{}));
   return {done:entries.filter(isDone).length,total:entries.length};
+}
+
+// Original encouragements; no invented author/proverb attribution.
+export const workoutEncouragements = [
+  'Consistency is built one finished session at a time.',
+  'Small efforts become strong habits when you return to them.',
+  'You do not need a perfect day to make real progress.',
+  'Today you kept a promise to your future self.',
+  'Clarity grows through practice, not through rushing.',
+  'One thoughtful repetition is a step worth taking.',
+  'Your next breakthrough rests on the practice you did today.',
+  'Finish the session. Keep the lesson. Return tomorrow.',
+  'Steady practice turns difficult questions into familiar ground.',
+  'Progress is easier to see when you keep showing up.',
+  'A strong routine begins with the next small action.',
+  'Give yourself credit for the work, then make room to recover.',
+  'Better decisions grow from patient practice.',
+  'The work you repeat shapes the skills you keep.',
+  'You cannot control every result, but you can build your preparation.',
+  'Take the lesson from today into your next attempt.',
+];
+export function encouragementFor(entry:Entry,day:string):string|undefined {
+  if(!isDone(entry))return undefined;
+  const fallback=[...entry.workout.id+day].reduce((sum,c)=>sum+c.charCodeAt(0),0)%workoutEncouragements.length;
+  const i=entry.encouragementIndex;
+  return workoutEncouragements[typeof i==='number'&&Number.isInteger(i)&&i>=0&&i<workoutEncouragements.length?i:fallback];
+}
+export type WorkoutDay = {day:string;status:'completed'|'partial'|'missed'|'pending'|'rest'|'untracked';completed:number;scheduled:number};
+export function workoutDay(state:WorkoutState,key:string,now=new Date()):WorkoutDay {
+  const rows=state.history[key];
+  const entries=Object.values(rows??{}).filter(row=>row.workout.steps.length>0);
+  const completed=entries.filter(isDone).length;
+  const started=entries.some(row=>row.attempts.length>0||Object.values(row.counts).some(n=>n>0));
+  return {day:key,completed,scheduled:entries.length,status:completed?'completed':!rows?'untracked':!entries.length?'rest':started?'partial':key<dayKey(now)?'missed':'pending'};
+}
+export function workoutStats(state:WorkoutState,now=new Date()) {
+  const ready=materialize(state,now),today=dayKey(now);
+  const keys=Object.keys(ready.history).filter(k=>/^\d{4}-\d{2}-\d{2}$/.test(k)&&k<=today&&dayKey(dateFromKey(k))===k).sort();
+  let currentStreak=0,bestStreak=0,completedDays=0,completedWorkouts=0,completedThisWeek=0;
+  const week=new Set(weekToDate(now));
+  if(keys.length){
+    const cursor=dateFromKey(keys[0]);
+    while(dayKey(cursor)<=today){
+      const key=dayKey(cursor),day=workoutDay(ready,key,now);
+      if(day.completed){currentStreak++;completedDays++;completedWorkouts+=day.completed;bestStreak=Math.max(bestStreak,currentStreak);if(week.has(key))completedThisWeek++;}
+      else if(key<today&&day.status!=='rest')currentStreak=0;
+      // Today's unfinished plan has until local midnight. Explicit rest days are neutral.
+      cursor.setDate(cursor.getDate()+1);
+    }
+  }
+  const days:WorkoutDay[]=[];const cursor=dateFromKey(today);cursor.setDate(cursor.getDate()-13);
+  for(let i=0;i<14;i++){days.push(workoutDay(ready,dayKey(cursor),now));cursor.setDate(cursor.getDate()+1);}
+  return {currentStreak,bestStreak,completedDays,completedWorkouts,completedThisWeek,days};
 }
 
 type Legacy = {workouts:{id:string;name:string;days:number[];targets:Partial<Record<Category,number>>}[];progress:Record<string,number>};

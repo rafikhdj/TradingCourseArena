@@ -50,6 +50,33 @@ async function harness(disk = new Map()) {
     },
   };
 }
+test('workout days, streak and calendar are visible on the main dashboard and update after a complete routine',async()=>{
+ const h=await harness();
+ try{
+  assert.ok(h.text().includes('Your momentum'));
+  assert.ok(h.text().includes('Last 14 days'));
+  await h.press('Create workout');
+  await h.input('Workout name','Daily math');
+  await h.press('Add Mental Math');
+  await h.press('Save workout');
+  await h.press("Continue today's training →");
+  await h.press('Start exercise');
+  await h.record();
+  assert.ok(h.text().includes('WORKOUT COMPLETE'));
+  const state=JSON.parse(h.disk.get('workouts-v2:alice'));
+  const today=h.api.dayKey(),entry=Object.values(state.history[today])[0];
+  const quote=h.api.encouragementFor(entry,today);
+  assert.ok(h.text().includes(quote));
+  await h.press('Back to workouts');
+  const labels=h.view.root.findAllByType('View').map(n=>n.props.accessibilityLabel);
+  assert.ok(labels.includes('Training days: 1 days'));
+  assert.ok(labels.includes('Current streak: 1 days'));
+  assert.ok(labels.includes('Workouts finished: 1 total'));
+  assert.ok(labels.includes(`${today}: Completed, 1 of 1 workouts completed`));
+  await h.press('View completed workout');
+  assert.ok(h.text().includes(quote));
+ }finally{await h.cleanup();}
+});
 test("creator exposes Mental Math difficulty and nested options, persists them, edits them and launches the chosen settings", async () => {
   let h = await harness();
   try {
