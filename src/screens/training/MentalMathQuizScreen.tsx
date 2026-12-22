@@ -13,6 +13,7 @@ import {
   generateTrainingQuestion,
   generateCoursQuestion,
   generateFromPair,
+  generateZetamacQuestion,
   MentalMathMode,
 } from '../../utils/mentalMathGenerators';
 import { MethodId } from '../../data/mentalMathMethods';
@@ -62,21 +63,7 @@ export const MentalMathQuizScreen = () => {
       return generateFromPair(pair.a, pair.b);
     }
     if (mode === 'zetamac') {
-      const rand = (low: number, high: number) => low + Math.floor(Math.random() * (high - low + 1));
-      const operator = (['addition', 'subtraction', 'multiplication', 'division'] as const)[rand(0, 3)];
-      const a = rand(2, 100), b = rand(2, 100), m = rand(2, 12);
-      const [statement, answer] = ({
-        addition: [`${a} + ${b}`, a+b],
-        subtraction: [`${a+b} − ${b}`, a],
-        multiplication: [`${m} × ${a}`, m*a],
-        division: [`${m*a} ÷ ${m}`, a],
-      } as const)[operator];
-      return {
-        id: `zetamac-${Date.now()}-${Math.random().toString(36).slice(2)}`,
-        statement: `${statement} = ?`, answer, topic: 'mental_math', type: 'numeric',
-        difficulty: 1, explanation: `${statement} = ${answer}`, created_at: new Date().toISOString(),
-        metadata: { type: 'integer', operator, has_gap: false },
-      };
+      return generateZetamacQuestion({operations,multSize});
     }
     if (isCours && methodIds) {
       return generateCoursQuestion({ methodIds: methodIds as MethodId[], durationSeconds });

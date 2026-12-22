@@ -43,6 +43,19 @@ const createQuestion = (statement: string, answer: number | string, meta?: Quest
 // EASY MODE GENERATORS
 // ===========================================
 
+/** Classic integer practice, with the operation/size options saved by workouts. */
+export const generateZetamacQuestion = (options:{operations?:string[];multSize?:'1x1'|'1x2'|'2x2'}={}):Question => {
+  const all:MentalMathOperation[]=['addition','subtraction','multiplication','division'];
+  const selected=options.operations?.filter((op):op is MentalMathOperation=>all.includes(op as MentalMathOperation));
+  const operations=selected?.length?selected:all;
+  const operator=operations[randomInt(0,operations.length-1)];
+  const a=randomInt(2,100),b=randomInt(2,100);
+  const [minA,maxA,minB,maxB]=options.multSize==='1x1'?[2,12,2,12]:options.multSize==='1x2'?[2,12,10,99]:options.multSize==='2x2'?[10,99,10,99]:[2,12,2,100];
+  const m=randomInt(minA,maxA),n=randomInt(minB,maxB);
+  const [statement,answer]=({addition:[`${a} + ${b}`,a+b],subtraction:[`${a+b} − ${b}`,a],multiplication:[`${m} × ${n}`,m*n],division:[`${m*n} ÷ ${m}`,n]} as const)[operator];
+  return {...createQuestion(`${statement} = ?`,answer,{type:'integer',operator,has_gap:false,...(operator==='multiplication'?{operand_a:m,operand_b:n,mult_size:options.multSize}: {})}),difficulty:1,explanation:`${statement} = ${answer}`};
+};
+
 /**
  * Easy Multiplication: size depends on multSize param
  */

@@ -2,6 +2,15 @@
 
 Open **Training → Daily Workouts**. Add exercises in order, configure questions/games/sessions and (for Mental Math and Zetamac) seconds per session, then select weekdays. A workout is offered on its scheduled local days. For an in-progress workout, edits apply to later days; an unstarted workout reflects edits immediately.
 
+Each added exercise now exposes its own saved settings:
+
+- **Mental Math:** Easy, Hard or Course. Easy offers operation selection and multiplication size (1×1, 1×2, 2×2); Hard uses the existing advanced mixed generator; Course offers the existing six methods. At least one operation/method remains selected.
+- **Zetamac:** operations and Classic/1×1/1×2/2×2 multiplication/division operand presets. Classic preserves the original 2–12 × 2–100 operands. Addition/subtraction retain their original 2–100 operands.
+- **Probability, Brainteasers, Derivatives:** All, Easy, Medium or Hard. The chosen difficulty is used when fetching questions; an empty level reports an error instead of silently selecting a different level.
+- **Market Making:** maximum spread, Fact/Guesstimate/All, and preference for unplayed scenarios. The scenario picker opens with these settings already selected.
+
+Settings survive closing/reopening the app, editing and reordering exercise blocks. A short summary is displayed in workout lists, sessions and history. Existing workouts without settings keep their previous behavior (Mental Math Easy with implicit 2×2 multiplication, Classic Zetamac, and unfiltered question difficulties). Started-day snapshots keep their original settings; the editor explains that changes take effect on the next scheduled day. No database migration is needed for exercise options.
+
 Question blocks credit the number of submitted answers once the quiz reaches its result screen. A timed session counts after the timer expires and at least one answer was submitted. Market Making counts after completing the game, including the final position and P&L questions. Abandoned exercises do not count. History and progress live on this device per signed-in account; they are not synced to Supabase. History counts scheduled workouts (including missed days); the weekly rate runs Monday through today. Configured workouts from the old version migrate, but unverified manual checks do not.
 
 ## App configuration

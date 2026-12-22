@@ -25,7 +25,7 @@ export const PracticeSetupScreen = () => {
   const [workoutError, setWorkoutError] = useState<string>();
 
   const [topic, setTopic] = useState<Topic | undefined>(initialTopic);
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy'); // Changed to 'easy' to match questions with difficulty=1
+  const [difficulty, setDifficulty] = useState<Difficulty>(route.params?.difficulty && route.params.difficulty!=='all'?route.params.difficulty:'easy');
   const [numberOfQuestions, setNumberOfQuestions] = useState(route.params?.numberOfQuestions ?? 10);
 
   // Mental Math specific state
@@ -51,7 +51,7 @@ export const PracticeSetupScreen = () => {
 
   const { refetch, isFetching } = useQuestions({
     topic,
-    difficulty: workout ? undefined : difficulty,
+    difficulty: workout ? route.params?.difficulty==='all'?undefined:route.params?.difficulty : difficulty,
     limit: numberOfQuestions,
     enabled: false,
   });
@@ -120,7 +120,7 @@ export const PracticeSetupScreen = () => {
       }
 
       if (!questions || questions.length === 0) {
-        if (workout) { setWorkoutError('No questions are available for this exercise.'); return; }
+        if (workout) { setWorkoutError('No questions are available at the selected difficulty. Edit the workout to choose another level.'); return; }
         Alert.alert(
           'No Questions Found',
           `No questions found for ${topicLabels[topic]} with ${difficulty} difficulty. Please try a different difficulty or topic.`
@@ -132,7 +132,7 @@ export const PracticeSetupScreen = () => {
         questions,
         config: {
           topic,
-          difficulty,
+          difficulty: workout ? route.params?.difficulty??'all' : difficulty,
           numberOfQuestions,
         },
         isMentalMath: false,
@@ -172,6 +172,7 @@ export const PracticeSetupScreen = () => {
       <ScrollView contentContainerStyle={[styles.content, {gap: 12}]}>
         <Typography variant="h2">{topicLabels[topic]}</Typography>
         <Typography variant="body">{numberOfQuestions} questions</Typography>
+        <Typography variant="caption" color={colors.textSecondary}>{route.params?.difficulty && route.params.difficulty!=='all'?`${route.params.difficulty} difficulty`:'All difficulties'}</Typography>
         {!!workoutError && <Typography variant="body">{workoutError}</Typography>}
         <Button title="Start Practice" onPress={handleStart} loading={isFetching} disabled={isFetching} />
         <Button title="Back to workout" onPress={() => navigation.goBack()} variant="outline" />
