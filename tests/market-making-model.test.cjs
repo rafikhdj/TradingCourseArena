@@ -73,6 +73,7 @@ test("Yours buys bid, Mine sells ask, inclusive fair boundaries finish with no n
     s = quote(initial(), 95, 105, fair, 20, 0);
     assert.equal(s.phase, "position");
     assert.equal(s.trades.length, 0);
+    assert.deepEqual(s.matchedMarket, { bid: 95, ask: 105 });
   }
 });
 test("five executions maximum; invalid markets do not consume round or random draws", () => {
@@ -81,6 +82,7 @@ test("five executions maximum; invalid markets do not consume round or random dr
   assert.equal(s.round, 5);
   assert.equal(s.phase, "position");
   assert.equal(s.trades.length, 5);
+  assert.equal(s.matchedMarket, undefined);
   assert.equal(quote(s, 105, 110, 100, 20, 1), s);
   for (const [bid, ask] of [
     [-1, 2],
@@ -101,6 +103,7 @@ test("challenge outcome is independent of fair value and happens before any exec
     assert.equal(s.phase, "challenge");
     assert.equal(s.trades.length, 0);
     assert.equal(s.round, 1);
+    assert.equal(s.matchedMarket, undefined);
     assert.equal(
       answer(s, true, fair).phase,
       fair === 100 ? "position" : "quote",
@@ -130,6 +133,16 @@ test("revision keeps round, allows next quote to execute, never challenges twice
   assert.equal(s.trades.length, 1);
   assert.equal(answer(s, true, 100), s);
   assert.equal(pending.pending.bid, 95);
+});
+test("fair value can be found on the fifth quote without executing a fifth trade", () => {
+  let s = initial();
+  for (let i = 0; i < 4; i++) s = quote(s, 105, 110, 100, 20, 0);
+  s = quote(s, 95, 105, 100, 20, 1, () => 0);
+  assert.equal(s.matchedMarket, undefined);
+  s = answer(s, true, 100);
+  assert.equal(s.phase, "position");
+  assert.equal(s.trades.length, 4);
+  assert.deepEqual(s.matchedMarket, { bid: 95, ask: 105 });
 });
 test("combined category/status/search, manual unmark and random replay fallback", () => {
   const rows = [

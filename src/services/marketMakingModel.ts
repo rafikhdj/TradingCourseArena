@@ -51,6 +51,7 @@ export type MarketState = {
   trades: MarketMakingTrade[];
   challenged: number[];
   pending?: { bid: number; ask: number };
+  matchedMarket?: { bid: number; ask: number };
 };
 export const initialMarketState = (): MarketState => ({
   round: 1,
@@ -65,7 +66,7 @@ function execute(
   fair: number,
 ): MarketState {
   if (bid <= fair && fair <= ask)
-    return { ...s, pending: undefined, phase: "position" };
+    return { ...s, pending: undefined, matchedMarket: { bid, ask }, phase: "position" };
   const action = bid > fair ? "yours" : "mine";
   const t: MarketMakingTrade = {
     round: s.round,

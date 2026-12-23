@@ -14,7 +14,7 @@ const token = {
   day: "2026-12-22",
   attemptId: "a",
 };
-async function harness(difficulty, empty = false) {
+async function harness(difficulty, empty = false, {topic='probability',count=3} = {}) {
   const queries = [],
     launches = [];
   const Button = ({ title, onPress, disabled }) =>
@@ -37,9 +37,9 @@ async function harness(difficulty, empty = false) {
         }),
         useRoute: () => ({
           params: {
-            topic: "probability",
+            topic,
             difficulty,
-            numberOfQuestions: 3,
+            numberOfQuestions: count,
             workout: token,
           },
         }),
@@ -74,6 +74,17 @@ test("practice launch fetches the configured difficulty and carries the workout 
     assert.equal(h.launches[0][1].workout, token);
   } finally {
     await h.cleanup();
+  }
+});
+test('workout question counts are used by both probability and brainteaser queries and quiz configs',async()=>{
+  for(const [topic,count] of [['probability',7],['brainteaser',13]]){
+    const h=await harness('all',false,{topic,count});
+    try{
+      assert.ok(h.queries.every(q=>q.topic===topic&&q.limit===count));
+      await h.press('Start Practice');
+      assert.equal(h.launches[0][1].config.topic,topic);
+      assert.equal(h.launches[0][1].config.numberOfQuestions,count);
+    }finally{await h.cleanup();}
   }
 });
 test("all/legacy difficulties remain unfiltered; an empty selected level reports an error instead of silently changing level", async () => {

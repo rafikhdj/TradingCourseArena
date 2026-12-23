@@ -44,12 +44,48 @@ async function harness(disk = new Map()) {
     api,
     disk,
     launches,
-    record: async () => {
+    record: async (count = 1) => {
       const token = launches.at(-1)[1].workout;
-      await act(async () => api.recordWorkoutCompletion(token, 1));
+      await act(async () => api.recordWorkoutCompletion(token, count));
     },
   };
 }
+test('probability and brainteaser counts can be chosen, edited independently and resumed with only the remaining questions',async()=>{
+ let h=await harness();
+ try{
+  await h.press('Create workout');
+  await h.input('Workout name','Question counts');
+  await h.press('Add Probability');
+  await h.press('Probability 5 questions 1');
+  await h.press('Add Brainteasers');
+  await h.press('Brainteasers 10 questions 2');
+  await h.press('Save workout');
+  await h.press('Edit');
+  assert.ok(h.find('Probability 5 questions 1').props.accessibilityState.selected);
+  assert.ok(h.find('Brainteasers 10 questions 2').props.accessibilityState.selected);
+  await h.input('Probability number of questions 1','3');
+  await h.input('Brainteasers number of questions 2','7');
+  await h.press('Save workout');
+  const disk=h.disk;
+  await h.cleanup();h=await harness(disk);
+  await h.press('Edit');
+  const fields=h.view.root.findAllByType('TextInput');
+  assert.equal(fields.find(n=>n.props.accessibilityLabel==='Probability number of questions 1').props.value,'3');
+  assert.equal(fields.find(n=>n.props.accessibilityLabel==='Brainteasers number of questions 2').props.value,'7');
+  await h.press('Back to workouts');
+  await h.press('Start workout');
+  await h.press('Start exercise');
+  assert.equal(h.launches.at(-1)[1].topic,'probability');
+  assert.equal(h.launches.at(-1)[1].numberOfQuestions,3);
+  await h.record(1);
+  await h.press('Start exercise');
+  assert.equal(h.launches.at(-1)[1].numberOfQuestions,2);
+  await h.record(2);
+  await h.press('Start exercise');
+  assert.equal(h.launches.at(-1)[1].topic,'brainteaser');
+  assert.equal(h.launches.at(-1)[1].numberOfQuestions,7);
+ }finally{await h.cleanup();}
+});
 test('workout days, streak and calendar are visible on the main dashboard and update after a complete routine',async()=>{
  const h=await harness();
  try{

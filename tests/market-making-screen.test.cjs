@@ -212,12 +212,15 @@ test("screen manual hints, challenge revise/confirm, zero-trade finish, detailed
     await h.press("Submit Market");
     Math.random = random;
     assert.ok(h.text().includes("CHALLENGE"));
+    assert.ok(!h.text().includes("Fair value found!"));
     assert.ok(!h.text().includes("real value is"));
     await h.press("No, I want to adjust");
+    assert.ok(!h.text().includes("Fair value found!"));
     assert.ok(h.text().includes("ROUND 1/5"));
     assert.equal(h.records.length, 0);
     await h.press("Submit Market");
     assert.ok(h.text().includes("POSITION CHECK"));
+    assert.ok(h.text().includes("Fair value found!"));
     assert.ok(!h.text().includes("ASSUMPTION SECRET"));
     await h.input("Your position", "0");
     await h.press("Submit");
@@ -225,6 +228,7 @@ test("screen manual hints, challenge revise/confirm, zero-trade finish, detailed
     await h.input("Your PnL", "0,00");
     await h.press("Submit");
     assert.ok(h.text().includes("ASSUMPTION SECRET"));
+    assert.ok(h.text().includes("✓ Fair value found!"));
     assert.equal(h.records.length, 1);
     assert.ok(h.text().includes("Retry saving"));
     h.setFailure(false);
@@ -244,6 +248,75 @@ test("abandoning a screen never saves a completion", async () => {
   const h = await harness();
   await h.cleanup();
   assert.equal(h.records.length, 0);
+});
+
+test("interval success includes both fair-value boundaries and remains visible in the final summary", async () => {
+  const random = Math.random;
+  try {
+    for (const fair of [95, 100, 105]) {
+      const h = await harness({gameScenario:{...scenario,real_value:fair}});
+      try {
+        assert.ok(!h.text().includes("Fair value found!"));
+        await h.input("Market bid", "95");
+        await h.input("Market ask", "105");
+        Math.random = () => 0.99;
+        await h.press("Submit Market");
+        Math.random = random;
+        assert.ok(h.text().includes("Fair value found!"));
+        assert.ok(h.text().includes("Your interval [95, 105] contains the fair value."));
+        assert.ok(h.text().includes("No trade was executed on this quote."));
+        assert.ok(h.text().includes("POSITION CHECK"));
+        assert.equal(h.records.length, 0);
+        assert.ok(!h.text().includes("ASSUMPTION SECRET"));
+        await h.input("Your position", "0");
+        await h.press("Submit");
+        await h.input("Your PnL", "0");
+        await h.press("Submit");
+        // The transcript is collapsed; success must still be visible.
+        assert.ok(h.text().includes("Show trading transcript"));
+        assert.ok(h.text().includes("✓ Fair value found!"));
+      } finally { await h.cleanup(); }
+    }
+  } finally { Math.random = random; }
+});
+
+test("a matching challenged market succeeds only after confirmation", async () => {
+  const random = Math.random;
+  const h = await harness();
+  try {
+    await h.input("Market bid", "95");
+    await h.input("Market ask", "105");
+    Math.random = () => 0;
+    await h.press("Submit Market");
+    Math.random = random;
+    assert.ok(!h.text().includes("Fair value found!"));
+    await h.press("Yes, I'm sure");
+    assert.ok(h.text().includes("Fair value found!"));
+    assert.ok(h.text().includes("POSITION CHECK"));
+    assert.equal(h.records.length, 0);
+  } finally { Math.random = random; await h.cleanup(); }
+});
+
+test("reaching the execution limit explains why trading ended without claiming an interval success", async () => {
+  const random = Math.random;
+  const h = await harness();
+  try {
+    for (let i = 0; i < 5; i++) {
+      await h.input("Market bid", "105");
+      await h.input("Market ask", "110");
+      Math.random = () => 0.99;
+      await h.press("Submit Market");
+      Math.random = random;
+    }
+    assert.ok(h.text().includes("5-round limit has been reached"));
+    assert.ok(!h.text().includes("Fair value found!"));
+    assert.ok(h.text().includes("POSITION CHECK"));
+    await h.input("Your position", "5");
+    await h.press("Submit");
+    await h.input("Your PnL", "-25");
+    await h.press("Submit");
+    assert.ok(!h.text().includes("✓ Fair value found!"));
+  } finally { Math.random = random; await h.cleanup(); }
 });
 
 test("Amsterdam progressively reveals population, ownership and interval method without a quote, answer or round change", async () => {
