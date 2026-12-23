@@ -347,6 +347,21 @@ export const MarketMakingGameScreen = () => {
         "warning",
       );
     } else if (next.phase === "position") {
+      if (next.matchedMarket) {
+        addMessage(
+          "result",
+          `Fair value found! Your interval [${formatNumber(next.matchedMarket.bid)}, ${formatNumber(next.matchedMarket.ask)}] contains the fair value. No trade was executed on this quote.`,
+          "correct",
+          0,
+        );
+      } else {
+        addMessage(
+          "system",
+          `The ${MAX_ROUNDS}-round limit has been reached. Your last interval did not contain the fair value.`,
+          undefined,
+          0,
+        );
+      }
       finishTrading(next.trades);
     } else {
       setPhase("AWAITING_MARKET");
@@ -950,6 +965,16 @@ export const MarketMakingGameScreen = () => {
               <Typography variant="h3">
                 Fair value: {formatNumber(scenario.real_value)} {scenario.unit}
               </Typography>
+              {engine.current.matchedMarket && (
+                <View accessibilityRole="alert" style={styles.fairValueSuccess}>
+                  <Typography variant="bodyBold" color={colors.correct}>
+                    ✓ Fair value found!
+                  </Typography>
+                  <Typography variant="body">
+                    Your interval [{formatNumber(engine.current.matchedMarket.bid)}, {formatNumber(engine.current.matchedMarket.ask)}] contains the fair value.
+                  </Typography>
+                </View>
+              )}
               <Typography variant="caption" color={colors.textSecondary}>
                 {scenario.category === "guesstimate"
                   ? "Estimation benchmark — assumptions, not an observed statistic."
@@ -1001,6 +1026,13 @@ export const MarketMakingGameScreen = () => {
 };
 
 const styles = StyleSheet.create({
+  fairValueSuccess: {
+    backgroundColor: colors.correct + "20",
+    borderRadius: 12,
+    padding: 12,
+    gap: 6,
+    marginVertical: 12,
+  },
   container: {
     flex: 1,
     backgroundColor: colors.background,

@@ -360,15 +360,38 @@ export function WorkoutScreen() {
                   onChange={(settings) => setSettings(item.id, settings)}
                 />
                 <View style={s.row}>
-                  <Text style={s.muted}>Target ({units(item.category)})</Text>
+                  <Text style={s.label}>
+                    {units(item.category) === "questions"
+                      ? "Number of questions"
+                      : `Target (${units(item.category)})`}
+                  </Text>
                   <TextInput
-                    accessibilityLabel={item.category + " target " + (i + 1)}
+                    accessibilityLabel={item.category + (units(item.category) === "questions" ? " number of questions " : " target ") + (i + 1)}
                     keyboardType="number-pad"
                     style={s.number}
                     value={item.target ? String(item.target) : ""}
                     onChangeText={(v) => setNumber(item.id, "target", v)}
                   />
                 </View>
+                {units(item.category) === "questions" && <>
+                  <View style={s.wrap}>
+                    {[1, 5, 10, 20].map(count => (
+                      <TouchableOpacity
+                        key={count}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${item.category} ${count} questions ${i + 1}`}
+                        accessibilityState={{selected:item.target === count}}
+                        onPress={() => setNumber(item.id, "target", String(count))}
+                        style={[s.action, item.target === count && s.primary]}
+                      >
+                        <Text style={item.target === count ? s.primaryLabel : s.accent}>
+                          {count} {count === 1 ? "question" : "questions"}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                  <Text style={s.muted}>Choose 1–100 questions for this block. Only submitted answers count.</Text>
+                </>}
                 {timed(item.category) && (
                   <View style={s.row}>
                     <Text style={s.muted}>Seconds per session</Text>

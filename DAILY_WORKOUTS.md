@@ -11,6 +11,8 @@ Each added exercise now exposes its own saved settings:
 
 Settings survive closing/reopening the app, editing and reordering exercise blocks. A short summary is displayed in workout lists, sessions and history. Existing workouts without settings keep their previous behavior (Mental Math Easy with implicit 2×2 multiplication, Classic Zetamac, and unfiltered question difficulties). Started-day snapshots keep their original settings; the editor explains that changes take effect on the next scheduled day. No database migration is needed for exercise options.
 
+Question blocks expose **Number of questions**, with quick choices of 1, 5, 10 and 20, and a custom input from 1 to 100. Probability and Brainteasers are configured independently when creating or editing a routine. The saved number determines the quiz size; resuming a partial block requests only its remaining questions. This is the existing target field with clearer controls, so previous workouts keep their saved counts.
+
 Question blocks credit the number of submitted answers once the quiz reaches its result screen. A timed session counts after the timer expires and at least one answer was submitted. Market Making counts after completing the game, including the final position and P&L questions. Abandoned exercises do not count. History and progress live on this device per signed-in account; they are not synced to Supabase. History counts scheduled workouts (including missed days); the weekly rate runs Monday through today. Configured workouts from the old version migrate, but unverified manual checks do not.
 
 ## Training days and encouragement
